@@ -198,20 +198,20 @@ public class FireflyLuciferin extends Application {
      * @param args startup arguments
      */
     static void manageStartupArgs(MainSingleton main, String[] args) {
-        if (args != null && args.length == 1 && Constants.HEADLESS_ARG.equals(args[0])) {
+//        if (args != null && args.length == 1 && Constants.HEADLESS_ARG.equals(args[0])) {
             // Launched with a single -h: start instance #1 with the default profile, headless.
             args = new String[]{"1", LabelKey.DEFAULT, Constants.HEADLESS_ARG};
-        }
+//        }
         if (args != null && args.length > 0 && NativeExecutor.isRestartLockArgument(args[0])) {
             NativeExecutor.waitForRestartLock(args[0]);
             args = Arrays.copyOfRange(args, 1, args.length);
         }
         JavaFXStarter.startupArgs = args;
-        if (java.awt.GraphicsEnvironment.isHeadless() || (args != null && args.length > 2 && Constants.HEADLESS_ARG.equals(args[2]))) {
+//        if (java.awt.GraphicsEnvironment.isHeadless() || (args != null && args.length > 2 && Constants.HEADLESS_ARG.equals(args[2]))) {
             log.info("Running in headless mode");
             main.setHeadlessMode(true);
             System.setProperty("glass.platform", "Headless");
-        }
+//        }
         if (args != null && args.length > 0) {
             main.whoAmI = Integer.parseInt(args[0]);
             main.spawnInstances = false;
@@ -309,16 +309,17 @@ public class FireflyLuciferin extends Application {
         // Tray operation must not depend on opening the settings window first.
         Platform.setImplicitExit(false);
         // Gnome 3 doesn't like this
-        if (!main.isHeadlessMode() && !NativeExecutor.isLinux()) {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        }
+//        if (!main.isHeadlessMode() && !NativeExecutor.isLinux()) {
+//            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+//        }
         scheduleCheckForNightMode();
         configureStartupLogging();
         if (main.whoAmI == 1) {
+//            if (main.getConfig().isWebMcpServerEnabled()) {
+//                mcpServer.start();
+//            }
+//            if (main.getConfig().isWebMcpServerEnabled() || main.isHeadlessMode()) {
             if (main.getConfig().isWebMcpServerEnabled()) {
-                mcpServer.start();
-            }
-            if (main.getConfig().isWebMcpServerEnabled() || main.isHeadlessMode()) {
                 configServer.start();
             }
         }
@@ -365,9 +366,9 @@ public class FireflyLuciferin extends Application {
         }
         scheduleBackgroundTasks(stage);
         // Preload main dialog that requires 1.8s to laod the FXML (more or less on a 13900K CPU)
-        if (NativeExecutor.isSystemTraySupported() && !main.isHeadlessMode()) {
-            main.guiManager.showSettingsDialog(true);
-        }
+//        if (NativeExecutor.isSystemTraySupported() && !main.isHeadlessMode()) {
+//            main.guiManager.showSettingsDialog(true);
+//        }
         NativeExecutor.setSimdAvxInstructions();
     }
 
@@ -435,17 +436,17 @@ public class FireflyLuciferin extends Application {
         MainSingleton main = MainSingleton.getInstance();
         // Wayland only, create a task that pings Glow Worm device every 2 seconds, this is needed because wayland stops sending
         // updates to the device when the image on the screen is still.
-        if (!main.isHeadlessMode() && NativeExecutor.isWayland()) {
-            ScheduledExecutorService waylandScheduledExecutorService = Executors.newScheduledThreadPool(1);
-            Runnable waylandTask = () -> {
-                if (main.RUNNING && main.FPS_PRODUCER == 0
-                        && main.lastLedColor != null && main.lastLedColor.length > 0) {
-                    Collections.reverse(Arrays.asList(main.lastLedColor));
-                    main.offerKeepaliveFrame(main.lastLedColor);
-                }
-            };
-            waylandScheduledExecutorService.scheduleAtFixedRate(waylandTask, 0, 200, TimeUnit.MILLISECONDS);
-        }
+//        if (!main.isHeadlessMode() && NativeExecutor.isWayland()) {
+//            ScheduledExecutorService waylandScheduledExecutorService = Executors.newScheduledThreadPool(1);
+//            Runnable waylandTask = () -> {
+//                if (main.RUNNING && main.FPS_PRODUCER == 0
+//                        && main.lastLedColor != null && main.lastLedColor.length > 0) {
+//                    Collections.reverse(Arrays.asList(main.lastLedColor));
+//                    main.offerKeepaliveFrame(main.lastLedColor);
+//                }
+//            };
+//            waylandScheduledExecutorService.scheduleAtFixedRate(waylandTask, 0, 200, TimeUnit.MILLISECONDS);
+//        }
         NativeExecutor.addShutdownHook();
         if (!main.getConfig().isMultiScreenSingleDevice() || CommonUtility.isSingleDeviceMainInstance()) {
             powerSavingManager.addPowerSavingTask();

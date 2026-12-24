@@ -93,23 +93,23 @@ public class GuiManager {
      */
     public GuiManager(boolean initTray) throws HeadlessException, UnsupportedLookAndFeelException, ClassNotFoundException, InstantiationException, IllegalAccessException {
         pipelineManager = new PipelineManager();
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             if (initTray) {
                 trayIconManager = new TrayIconHeadless();
             }
             return;
-        }
-        this.stage = new Stage();
-        this.stageInfo = new Stage();
-        UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
-        if (initTray) {
-            // Windows uses AWT tray, Linux uses libappindicator3 and libayatana-appindicator3, see LibAppIndicator.java for more infos
-            if (NativeExecutor.isWindows() || MainSingleton.getInstance().config.getTrayPreference().equals(Enums.TRAY_PREFERENCE.FORCE_AWT)) {
-                trayIconManager = new TrayIconAwt();
-            } else {
-                trayIconManager = new TrayIconAppIndicator();
-            }
-        }
+//        }
+//        this.stage = new Stage();
+//        this.stageInfo = new Stage();
+//        UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+//        if (initTray) {
+//            // Windows uses AWT tray, Linux uses libappindicator3 and libayatana-appindicator3, see LibAppIndicator.java for more infos
+//            if (NativeExecutor.isWindows() || MainSingleton.getInstance().config.getTrayPreference().equals(Enums.TRAY_PREFERENCE.FORCE_AWT)) {
+//                trayIconManager = new TrayIconAwt();
+//            } else {
+//                trayIconManager = new TrayIconAppIndicator();
+//            }
+//        }
     }
 
     private DialogManager dialogManager() {
@@ -374,11 +374,11 @@ public class GuiManager {
      * @return an Object when we can listen for commands
      */
     public Optional<ButtonType> showAlert(String title, String header, String content, Alert.AlertType alertType) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.info("{}: {} - {}", title, header, content);
             return Optional.empty();
-        }
-        return dialogManager().showAlert(title, header, content, alertType);
+//        }
+//        return dialogManager().showAlert(title, header, content, alertType);
     }
 
     /**
@@ -405,11 +405,11 @@ public class GuiManager {
      * @param notificationType notification type
      */
     public void showNotification(String highlight, String content, String title, TrayIcon.MessageType notificationType) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.info("{}: {}", highlight, content);
             return;
-        }
-        dialogManager().showNotification(highlight, content, title, notificationType);
+//        }
+//        dialogManager().showNotification(highlight, content, title, notificationType);
     }
 
     /**
@@ -421,11 +421,11 @@ public class GuiManager {
      * @param notificationType notification type
      */
     public void showLocalizedNotification(String highlight, String content, String title, TrayIcon.MessageType notificationType) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             showNotification(CommonUtility.getWord(highlight), CommonUtility.getWord(content), title, notificationType);
             return;
-        }
-        dialogManager().showLocalizedNotification(highlight, content, title, notificationType);
+//        }
+//        dialogManager().showLocalizedNotification(highlight, content, title, notificationType);
     }
 
     /**
@@ -470,10 +470,10 @@ public class GuiManager {
      * @return an Object when we can listen for commands
      */
     public Optional<ButtonType> showWebAlert(String title, String header, String webUrl, Alert.AlertType alertType) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             return showAlert(title, header, webUrl, alertType);
-        }
-        return dialogManager().showWebAlert(title, header, webUrl, alertType);
+//        }
+//        return dialogManager().showWebAlert(title, header, webUrl, alertType);
     }
 
 
@@ -521,9 +521,9 @@ public class GuiManager {
      * @param preloadFxml if true, it preload the fxml without showing it
      */
     public void showSettingsDialog(boolean preloadFxml) {
-        if (!MainSingleton.getInstance().isHeadlessMode()) {
+//        if (!MainSingleton.getInstance().isHeadlessMode()) {
             showStage(Constants.FXML_SETTINGS, preloadFxml, true);
-        }
+//        }
     }
 
     /**
@@ -615,15 +615,15 @@ public class GuiManager {
      * @param configPresent true if config file is present
      */
     public void showStage(String stageName, boolean preloadFxml, boolean configPresent) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.debug("Skipping window {} in headless mode", stageName);
             return;
-        }
-        if (configPresent) {
-            Platform.runLater(() -> showAndMakeVisible(stageName, preloadFxml, true));
-        } else {
-            showAndMakeVisible(stageName, preloadFxml, false);
-        }
+//        }
+//        if (configPresent) {
+//            Platform.runLater(() -> showAndMakeVisible(stageName, preloadFxml, true));
+//        } else {
+//            showAndMakeVisible(stageName, preloadFxml, false);
+//        }
     }
 
     /**
@@ -637,10 +637,10 @@ public class GuiManager {
      * @return an Object when we can listen for commands
      */
     public Optional<ButtonType> showLocalizedAlert(String title, String header, String content, Alert.AlertType alertType, ButtonType... buttons) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             return showLocalizedAlert(title, header, content, alertType);
-        }
-        return dialogManager().showLocalizedAlert(title, header, content, alertType, buttons);
+//        }
+//        return dialogManager().showLocalizedAlert(title, header, content, alertType, buttons);
     }
 
     /**
@@ -894,11 +894,11 @@ public class GuiManager {
     public void requestUpdateCheck() {
         MainSingleton.getInstance().config.setCheckForUpdates(true);
         Runnable check = () -> showSettingsAndCheckForUpgrade(true);
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             Thread.ofVirtual().name("firefly-update-check").start(check);
-        } else {
-            Platform.runLater(check);
-        }
+//        } else {
+//            Platform.runLater(check);
+//        }
     }
 
     /**
@@ -910,10 +910,10 @@ public class GuiManager {
         boolean headless = MainSingleton.getInstance().isHeadlessMode();
         if (!upgradeCheckInProgress.compareAndSet(false, true)) {
             log.info("Update already in progress");
-            if (!headless) {
-                showLocalizedNotification(LabelKey.CHECK_UPDATE, LabelKey.UPDATE_ALREADY_IN_PROGRESS,
-                        Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
-            }
+//            if (!headless) {
+//                showLocalizedNotification(LabelKey.CHECK_UPDATE, LabelKey.UPDATE_ALREADY_IN_PROGRESS,
+//                        Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
+//            }
             return;
         }
         AtomicBoolean released = new AtomicBoolean();
@@ -923,9 +923,9 @@ public class GuiManager {
             }
         };
         try {
-            if (!headless && !NativeExecutor.isSystemTraySupported()) {
-                showSettingsDialog(false);
-            }
+//            if (!headless && !NativeExecutor.isSystemTraySupported()) {
+//                showSettingsDialog(false);
+//            }
             UpgradeManager upgradeManager = new UpgradeManager();
             upgradeManager.checkForUpdates(showChangelog && !headless, releaseCheck);
         } catch (RuntimeException | Error e) {

@@ -218,8 +218,9 @@ public class Configuration implements Cloneable {
      */
     @JsonIgnore
     public boolean isUsbCaptureSource() {
-        return hasCaptureDevice() || (MainSingleton.getInstance().isHeadlessMode()
-                && new DisplayManager().getDisplayInfo(monitorNumber) == null);
+return true;
+//        return hasCaptureDevice() || (MainSingleton.getInstance().isHeadlessMode()
+//                && new DisplayManager().getDisplayInfo(monitorNumber) == null);
     }
 
     public Object clone() throws CloneNotSupportedException {

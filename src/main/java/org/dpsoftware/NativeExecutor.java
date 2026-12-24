@@ -184,9 +184,9 @@ public final class NativeExecutor {
         restartCmd(execCommand);
         execCommand.add(String.valueOf(whoAmISupposedToBe));
         execCommand.add(MainSingleton.getInstance().profileArg);
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             execCommand.add(Constants.HEADLESS_ARG);
-        }
+//        }
         log.info("Spawning new instance");
         runNative(execCommand.toArray(String[]::new), 0);
     }
@@ -234,12 +234,12 @@ public final class NativeExecutor {
             execCommand.add(String.valueOf(main.whoAmI));
             String effectiveProfile = profileToUse != null ? profileToUse : main.profileArg;
             execCommand.add(effectiveProfile);
-            if (main.isHeadlessMode()) {
+//            if (main.isHeadlessMode()) {
                 writeProfileFile(effectiveProfile);
-            }
-            if (main.isHeadlessMode()) {
+//            }
+//            if (main.isHeadlessMode()) {
                 execCommand.add(Constants.HEADLESS_ARG);
-            }
+//            }
             Path lockPath = null;
             boolean launched = false;
             try {
@@ -563,22 +563,22 @@ public final class NativeExecutor {
      * @return if the OS supports system tray
      */
     public static boolean isSystemTraySupported() {
-        boolean supported = false;
-        Enums.TRAY_PREFERENCE trayPreference = Enums.TRAY_PREFERENCE.AUTO;
-        if (MainSingleton.getInstance() != null) {
-            if (MainSingleton.getInstance().isHeadlessMode()) {
+//        boolean supported = false;
+//        Enums.TRAY_PREFERENCE trayPreference = Enums.TRAY_PREFERENCE.AUTO;
+//        if (MainSingleton.getInstance() != null) {
+//            if (MainSingleton.getInstance().isHeadlessMode()) {
                 return false;
-            }
-            if (MainSingleton.getInstance().config != null && MainSingleton.getInstance().config.getTrayPreference() != null) {
-                trayPreference = MainSingleton.getInstance().config.getTrayPreference();
-            }
-        }
-        switch (trayPreference) {
-            case AUTO ->
-                    supported = ((isWindows() && SystemTray.isSupported()) || (isLinux() && LibAppIndicator.isSupported()));
-            case FORCE_AWT -> supported = SystemTray.isSupported();
-        }
-        return supported;
+//            }
+//            if (MainSingleton.getInstance().config != null && MainSingleton.getInstance().config.getTrayPreference() != null) {
+//                trayPreference = MainSingleton.getInstance().config.getTrayPreference();
+//            }
+//        }
+//        switch (trayPreference) {
+//            case AUTO ->
+//                    supported = ((isWindows() && SystemTray.isSupported()) || (isLinux() && LibAppIndicator.isSupported()));
+//            case FORCE_AWT -> supported = SystemTray.isSupported();
+//        }
+//        return supported;
     }
 
     /**

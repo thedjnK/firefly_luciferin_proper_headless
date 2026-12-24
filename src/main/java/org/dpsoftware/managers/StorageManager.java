@@ -515,15 +515,15 @@ public class StorageManager {
         }
         if (config == null) {
             try {
-                MainSingleton.getInstance().guiManager = new GuiManager(false);
-                if (!MainSingleton.getInstance().isHeadlessMode()) {
-                    MainSingleton.getInstance().guiManager.showStage(Constants.FXML_SETTINGS, false, false);
-                    config = readProfileInUseConfig();
-                } else {
+//                MainSingleton.getInstance().guiManager = new GuiManager(false);
+//                if (!MainSingleton.getInstance().isHeadlessMode()) {
+//                    MainSingleton.getInstance().guiManager.showStage(Constants.FXML_SETTINGS, false, false);
+//                    config = readProfileInUseConfig();
+//                } else {
                     config = setDefaultsForHeadlessMode();
-                }
-            } catch (UnsupportedLookAndFeelException | ClassNotFoundException | InstantiationException | IllegalAccessException e) {
-                throw new RuntimeException(e);
+//                }
+//            } catch (UnsupportedLookAndFeelException | ClassNotFoundException | InstantiationException | IllegalAccessException e) {
+//                throw new RuntimeException(e);
             } catch (IOException e) {
                 log.error("Failed to create default configuration in headless mode", e);
                 throw new RuntimeException(e);

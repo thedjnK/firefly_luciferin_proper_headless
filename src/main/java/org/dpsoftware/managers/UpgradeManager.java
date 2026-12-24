@@ -152,15 +152,15 @@ public class UpgradeManager {
             } else {
                 notificationContext += CommonUtility.getWord(LabelKey.DEVICEUPGRADE_SUCCESS);
             }
-            if (!MainSingleton.getInstance().isHeadlessMode()) {
-                MainSingleton.getInstance().guiManager.showNotification(CommonUtility.getWord(LabelKey.UPGRADE_SUCCESS), notificationContext, Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
-            }
+//            if (!MainSingleton.getInstance().isHeadlessMode()) {
+//                MainSingleton.getInstance().guiManager.showNotification(CommonUtility.getWord(LabelKey.UPGRADE_SUCCESS), notificationContext, Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
+//            }
         } else {
             log.error(CommonUtility.getWord(LabelKey.FIRMWARE_UPGRADE_RES), glowWormDevice.getDeviceName(), Constants.KO);
             notificationContext += CommonUtility.getWord(LabelKey.DEVICEUPGRADE_ERROR);
-            if (!MainSingleton.getInstance().isHeadlessMode()) {
-                MainSingleton.getInstance().guiManager.showLocalizedNotification(CommonUtility.getWord(LabelKey.UPGRADE_ERROR), notificationContext, Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.ERROR);
-            }
+//            if (!MainSingleton.getInstance().isHeadlessMode()) {
+//                MainSingleton.getInstance().guiManager.showLocalizedNotification(CommonUtility.getWord(LabelKey.UPGRADE_ERROR), notificationContext, Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.ERROR);
+//            }
         }
     }
 
@@ -418,11 +418,11 @@ public class UpgradeManager {
                     postDataToMicrocontroller(glowWormDevice, target);
                 }
             } else {
-                if (MainSingleton.getInstance().isHeadlessMode()) {
+//                if (MainSingleton.getInstance().isHeadlessMode()) {
                     log.warn("Firmware on {} is too old for automatic update", glowWormDevice.getDeviceName());
-                } else {
-                    MainSingleton.getInstance().guiManager.showLocalizedNotification(LabelKey.CANT_UPGRADE_TOO_OLD, LabelKey.MANUAL_UPGRADE, Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
-                }
+//                } else {
+//                    MainSingleton.getInstance().guiManager.showLocalizedNotification(LabelKey.CANT_UPGRADE_TOO_OLD, LabelKey.MANUAL_UPGRADE, Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
+//                }
             }
         } catch (IOException | URISyntaxException e) {
             log.error(e.getMessage());
@@ -538,33 +538,33 @@ public class UpgradeManager {
      */
     public void checkForUpdates(boolean showChangelog, Runnable onCheckComplete) {
         this.onCheckComplete = onCheckComplete;
-        try {
-            // Check Firefly updates
-            boolean fireflyUpdate = false;
-            if (MainSingleton.getInstance().whoAmI == 1) {
-                if (MainSingleton.getInstance().isHeadlessMode()) {
-                    fireflyUpdate = MainSingleton.getInstance().config.isCheckForUpdates()
-                            && checkRemoteUpdateFF(MainSingleton.getInstance().version);
-                    if (fireflyUpdate) {
-                        GuiSingleton.getInstance().setUpgrade(true);
-                        log.info("Firefly Luciferin update available");
-                    }
-                } else {
-                    fireflyUpdate = checkFireflyUpdates(showChangelog);
-                }
-            }
-            // If Firefly Luciferin is up to date, check for the Glow Worm Luciferin firmware
-            if (fireflyUpdate) {
-                if (!downloadStarted) {
-                    onCheckComplete.run();
-                }
-            } else {
-                checkGlowWormUpdates(false, showChangelog);
-            }
-        } catch (RuntimeException | Error e) {
+//        try {
+//            // Check Firefly updates
+//            boolean fireflyUpdate = false;
+//            if (MainSingleton.getInstance().whoAmI == 1) {
+//                if (MainSingleton.getInstance().isHeadlessMode()) {
+//                    fireflyUpdate = MainSingleton.getInstance().config.isCheckForUpdates()
+//                            && checkRemoteUpdateFF(MainSingleton.getInstance().version);
+//                    if (fireflyUpdate) {
+//                        GuiSingleton.getInstance().setUpgrade(true);
+//                        log.info("Firefly Luciferin update available");
+//                    }
+//                } else {
+//                    fireflyUpdate = checkFireflyUpdates(showChangelog);
+//                }
+//            }
+//            // If Firefly Luciferin is up to date, check for the Glow Worm Luciferin firmware
+//            if (fireflyUpdate) {
+//                if (!downloadStarted) {
+//                    onCheckComplete.run();
+//                }
+//            } else {
+//                checkGlowWormUpdates(false, showChangelog);
+//            }
+//        } catch (RuntimeException | Error e) {
             onCheckComplete.run();
-            throw e;
-        }
+//            throw e;
+//        }
     }
 
     /**
@@ -593,34 +593,34 @@ public class UpgradeManager {
      * @param showChangelog is false when the check is triggered on startup, true otherwise
      */
     private void checkAndExecuteGwUpdate(boolean showChangelog) {
-        boolean handedOffToUi = false;
-        try {
-            PropertiesLoader propertiesLoader = new PropertiesLoader();
-            boolean useAlphaFirmware = Boolean.parseBoolean(propertiesLoader.retrieveProperties(Constants.GW_ALPHA_DOWNLOAD));
-            log.info("Checking for Glow Worm Luciferin Update{}", useAlphaFirmware ? " using Alpha channel." : "");
-            if (!GuiSingleton.getInstance().deviceTableData.isEmpty()) {
-                ArrayList<GlowWormDevice> devicesToUpdate = findGlowWormDevicesToUpdate(useAlphaFirmware);
-                devicesToUpdate.forEach(GuiSingleton.getInstance()::registerGlowWormUpdate);
-                if (MainSingleton.getInstance().isHeadlessMode()) {
-                    updateGlowWormHeadless(devicesToUpdate);
-                } else if (!devicesToUpdate.isEmpty()) {
-                    javafx.application.Platform.runLater(() -> {
-                        try {
-                            showGlowWormUpdateDialog(devicesToUpdate);
-                        } finally {
-                            onCheckComplete.run();
-                        }
-                    });
-                    handedOffToUi = true;
-                } else if (showChangelog) {
-                    MainSingleton.getInstance().guiManager.showNotification(CommonUtility.getWord(LabelKey.LATEST_VERSION), CommonUtility.getWord(LabelKey.NO_UPDATES), Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
-                }
-            }
-        } finally {
-            if (!handedOffToUi) {
+//        boolean handedOffToUi = false;
+//        try {
+//            PropertiesLoader propertiesLoader = new PropertiesLoader();
+//            boolean useAlphaFirmware = Boolean.parseBoolean(propertiesLoader.retrieveProperties(Constants.GW_ALPHA_DOWNLOAD));
+//            log.info("Checking for Glow Worm Luciferin Update{}", useAlphaFirmware ? " using Alpha channel." : "");
+//            if (!GuiSingleton.getInstance().deviceTableData.isEmpty()) {
+//                ArrayList<GlowWormDevice> devicesToUpdate = findGlowWormDevicesToUpdate(useAlphaFirmware);
+//                devicesToUpdate.forEach(GuiSingleton.getInstance()::registerGlowWormUpdate);
+//                if (MainSingleton.getInstance().isHeadlessMode()) {
+//                    updateGlowWormHeadless(devicesToUpdate);
+//                } else if (!devicesToUpdate.isEmpty()) {
+//                    javafx.application.Platform.runLater(() -> {
+//                        try {
+//                            showGlowWormUpdateDialog(devicesToUpdate);
+//                        } finally {
+//                            onCheckComplete.run();
+//                        }
+//                    });
+//                    handedOffToUi = true;
+//                } else if (showChangelog) {
+//                    MainSingleton.getInstance().guiManager.showNotification(CommonUtility.getWord(LabelKey.LATEST_VERSION), CommonUtility.getWord(LabelKey.NO_UPDATES), Constants.FIREFLY_LUCIFERIN, TrayIcon.MessageType.INFO);
+//                }
+//            }
+//        } finally {
+//            if (!handedOffToUi) {
                 onCheckComplete.run();
-            }
-        }
+//            }
+//        }
     }
 
     /**

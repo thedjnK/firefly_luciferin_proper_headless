@@ -267,10 +267,10 @@ public class SerialManager {
         }
         baudRateScanNotice = message;
         MainSingleton main = MainSingleton.getInstance();
-        if (message != null && main.guiManager != null && !main.isHeadlessMode()) {
-            GuiManager gui = main.guiManager;
-            Platform.runLater(() -> gui.showSerialBaudRateScanNotice(message));
-        }
+//        if (message != null && main.guiManager != null && !main.isHeadlessMode()) {
+//            GuiManager gui = main.guiManager;
+//            Platform.runLater(() -> gui.showSerialBaudRateScanNotice(message));
+//        }
     }
 
     /**

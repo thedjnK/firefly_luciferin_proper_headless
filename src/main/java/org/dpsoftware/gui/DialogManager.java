@@ -103,14 +103,14 @@ public class DialogManager {
      * @return the selected button, or an empty value if the dialog is dismissed
      */
     public Optional<ButtonType> showAlert(String title, String header, String content, Alert.AlertType alertType) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.info("{}: {} - {}", title, header, content);
             return Optional.empty();
-        }
-        Alert alert = createAlert(title, header, alertType);
-        alert.setContentText(content);
-        setAlertTheme(alert);
-        return alert.showAndWait();
+//        }
+//        Alert alert = createAlert(title, header, alertType);
+//        alert.setContentText(content);
+//        setAlertTheme(alert);
+//        return alert.showAndWait();
     }
 
     /**
@@ -140,15 +140,15 @@ public class DialogManager {
      * @return the selected button, or an empty value if the dialog is dismissed
      */
     private Optional<ButtonType> showAlert(String title, String header, String content, Alert.AlertType alertType, ButtonType... buttons) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.info("{}: {} - {}", title, header, content);
             return Optional.empty();
-        }
-        Alert alert = createAlert(title, header, alertType);
-        alert.setContentText(content);
-        alert.getButtonTypes().setAll(buttons);
-        setAlertTheme(alert);
-        return alert.showAndWait();
+//        }
+//        Alert alert = createAlert(title, header, alertType);
+//        alert.setContentText(content);
+//        alert.getButtonTypes().setAll(buttons);
+//        setAlertTheme(alert);
+//        return alert.showAndWait();
     }
 
     /**
@@ -174,25 +174,25 @@ public class DialogManager {
      * @param allowDialogFallback whether to show a dialog if native notifications are unavailable
      */
     void showNotification(String highlight, String content, String title, TrayIcon.MessageType notificationType, boolean allowDialogFallback) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.info("{}: {}", highlight, content);
             return;
-        }
-        boolean windows = NativeExecutor.isWindows();
-        if (windows && WinNotify.isSupported()) {
-            Runnable fallback = (guiManager.trayIconManager instanceof TrayIconAwt tray && tray.trayIcon != null)
-                    ? () -> tray.trayIcon.displayMessage(highlight, content, notificationType)
-                    : null;
-            WinNotify.showWindowsNotification(highlight, content, notificationType, fallback);
-        } else if (windows && guiManager.trayIconManager instanceof TrayIconAwt tray && tray.trayIcon != null) {
-            tray.trayIcon.displayMessage(highlight, content, notificationType);
-        } else if (!windows && LibNotify.isSupported()) {
-            LibNotify.showLinuxNotification(highlight, content, notificationType);
-        } else if (allowDialogFallback) {
-            showAlert(title, highlight, content, convertAlertType(notificationType));
-        } else {
-            log.info("{}: {}", highlight, content);
-        }
+//        }
+//        boolean windows = NativeExecutor.isWindows();
+//        if (windows && WinNotify.isSupported()) {
+//            Runnable fallback = (guiManager.trayIconManager instanceof TrayIconAwt tray && tray.trayIcon != null)
+//                    ? () -> tray.trayIcon.displayMessage(highlight, content, notificationType)
+//                    : null;
+//            WinNotify.showWindowsNotification(highlight, content, notificationType, fallback);
+//        } else if (windows && guiManager.trayIconManager instanceof TrayIconAwt tray && tray.trayIcon != null) {
+//            tray.trayIcon.displayMessage(highlight, content, notificationType);
+//        } else if (!windows && LibNotify.isSupported()) {
+//            LibNotify.showLinuxNotification(highlight, content, notificationType);
+//        } else if (allowDialogFallback) {
+//            showAlert(title, highlight, content, convertAlertType(notificationType));
+//        } else {
+//            log.info("{}: {}", highlight, content);
+//        }
     }
 
     /**
@@ -204,15 +204,15 @@ public class DialogManager {
      * @param notificationType notification type
      */
     public void showLocalizedNotification(String highlight, String content, String title, TrayIcon.MessageType notificationType) {
-        if (MainSingleton.getInstance().isHeadlessMode() || NativeExecutor.isWindows()) {
+//        if (MainSingleton.getInstance().isHeadlessMode() || NativeExecutor.isWindows()) {
             showNotification(CommonUtility.getWord(highlight), CommonUtility.getWord(content), title, notificationType);
             return;
-        }
-        if (LibNotify.isSupported()) {
-            LibNotify.showLocalizedLinuxNotification(highlight, content, notificationType);
-        } else {
-            showLocalizedAlert(title, highlight, content, convertAlertType(notificationType));
-        }
+//        }
+//        if (LibNotify.isSupported()) {
+//            LibNotify.showLocalizedLinuxNotification(highlight, content, notificationType);
+//        } else {
+//            showLocalizedAlert(title, highlight, content, convertAlertType(notificationType));
+//        }
     }
 
     /**
@@ -245,37 +245,37 @@ public class DialogManager {
      * @return the selected button, or an empty value if the dialog is dismissed
      */
     public Optional<ButtonType> showWebAlert(String title, String header, String webUrl, Alert.AlertType alertType) {
-        if (MainSingleton.getInstance().isHeadlessMode()) {
+//        if (MainSingleton.getInstance().isHeadlessMode()) {
             log.info("{}: {} - {}", title, header, webUrl);
             return Optional.empty();
-        }
+//        }
         // Load the native WebKit engine only when a web dialog is actually requested.
-        if (wv == null) {
-            wv = new WebView();
-        }
-        wv.getEngine().load(webUrl);
-        wv.getEngine().setUserStyleSheetLocation(Objects.requireNonNull(getClass().getResource(Constants.CSS_WEB_VIEW)).toExternalForm());
-        int windowWidth = 1200 * CommonUtility.scaleDownResolution(MainSingleton.getInstance().config.getScreenResX(),
-                MainSingleton.getInstance().config.getOsScaling()) / Constants.REFERENCE_RESOLUTION_FOR_SCALING_X;
-        int windowHeight = 600 * CommonUtility.scaleDownResolution(MainSingleton.getInstance().config.getScreenResY(),
-                MainSingleton.getInstance().config.getOsScaling()) / Constants.REFERENCE_RESOLUTION_FOR_SCALING_Y;
-        wv.setPrefWidth(windowWidth);
-        wv.setPrefHeight(windowHeight);
-        Alert alert = createAlert(title, header, alertType);
-        alert.getDialogPane().setContent(wv);
-        alert.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL, ButtonType.PREVIOUS, ButtonType.NEXT);
-        final Node btnPrev = alert.getDialogPane().lookupButton(ButtonType.PREVIOUS);
-        btnPrev.addEventFilter(ActionEvent.ACTION, event -> {
-            event.consume();
-            goBack();
-        });
-        final Node btnNext = alert.getDialogPane().lookupButton(ButtonType.NEXT);
-        btnNext.addEventFilter(ActionEvent.ACTION, event -> {
-            event.consume();
-            goNext();
-        });
-        setAlertTheme(alert);
-        return alert.showAndWait();
+//        if (wv == null) {
+//            wv = new WebView();
+//        }
+//        wv.getEngine().load(webUrl);
+//        wv.getEngine().setUserStyleSheetLocation(Objects.requireNonNull(getClass().getResource(Constants.CSS_WEB_VIEW)).toExternalForm());
+//        int windowWidth = 1200 * CommonUtility.scaleDownResolution(MainSingleton.getInstance().config.getScreenResX(),
+//                MainSingleton.getInstance().config.getOsScaling()) / Constants.REFERENCE_RESOLUTION_FOR_SCALING_X;
+//        int windowHeight = 600 * CommonUtility.scaleDownResolution(MainSingleton.getInstance().config.getScreenResY(),
+//                MainSingleton.getInstance().config.getOsScaling()) / Constants.REFERENCE_RESOLUTION_FOR_SCALING_Y;
+//        wv.setPrefWidth(windowWidth);
+//        wv.setPrefHeight(windowHeight);
+//        Alert alert = createAlert(title, header, alertType);
+//        alert.getDialogPane().setContent(wv);
+//        alert.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL, ButtonType.PREVIOUS, ButtonType.NEXT);
+//        final Node btnPrev = alert.getDialogPane().lookupButton(ButtonType.PREVIOUS);
+//        btnPrev.addEventFilter(ActionEvent.ACTION, event -> {
+//            event.consume();
+//            goBack();
+//        });
+//        final Node btnNext = alert.getDialogPane().lookupButton(ButtonType.NEXT);
+//        btnNext.addEventFilter(ActionEvent.ACTION, event -> {
+//            event.consume();
+//            goNext();
+//        });
+//        setAlertTheme(alert);
+//        return alert.showAndWait();
     }
 
     /**

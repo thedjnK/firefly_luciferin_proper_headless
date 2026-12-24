@@ -83,11 +83,11 @@ public class NetworkManager implements MqttCallback {
         } catch (MqttException | RuntimeException e) {
             connected = false;
             ManagerSingleton.getInstance().mqttConnectionError = true;
-            if (showErrorIfAny && retryCounter.get() == 3
-                    && !MainSingleton.getInstance().isHeadlessMode() && MainSingleton.getInstance().guiManager != null) {
-                Platform.runLater(() -> MainSingleton.getInstance().guiManager.showLocalizedNotification(LabelKey.MQTT_ERROR_TITLE,
-                        LabelKey.MQTT_ERROR_CONTEXT, LabelKey.MQTT_ERROR_TITLE, TrayIcon.MessageType.ERROR));
-            }
+//            if (showErrorIfAny && retryCounter.get() == 3
+//                    && !MainSingleton.getInstance().isHeadlessMode() && MainSingleton.getInstance().guiManager != null) {
+//                Platform.runLater(() -> MainSingleton.getInstance().guiManager.showLocalizedNotification(LabelKey.MQTT_ERROR_TITLE,
+//                        LabelKey.MQTT_ERROR_CONTEXT, LabelKey.MQTT_ERROR_TITLE, TrayIcon.MessageType.ERROR));
+//            }
             log.error("Can't connect to the MQTT Server");
         }
     }
