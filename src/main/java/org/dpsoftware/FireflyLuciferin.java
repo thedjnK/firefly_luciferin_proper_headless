@@ -37,7 +37,6 @@ import org.dpsoftware.gui.GuiSingleton;
 import org.dpsoftware.gui.LabelKey;
 import org.dpsoftware.managers.*;
 import org.dpsoftware.managers.dto.StateDto;
-import org.dpsoftware.network.McpServer;
 import org.dpsoftware.network.MessageClient;
 import org.dpsoftware.network.MessageServer;
 import org.dpsoftware.network.NetworkSingleton;
@@ -47,7 +46,6 @@ import org.dpsoftware.utilities.CommonUtility;
 import org.dpsoftware.utilities.PropertiesLoader;
 import org.slf4j.LoggerFactory;
 
-import javax.swing.*;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
@@ -77,7 +75,6 @@ public class FireflyLuciferin extends Application {
     SerialManager serialManager;
     // MQTT
     NetworkManager networkManager = null;
-    private final McpServer mcpServer = new McpServer();
     private final ConfigServer configServer = new ConfigServer();
     // Number of CPU Threads to use, this app is heavy multithreaded,
     // high cpu cores equals to higher framerate but big CPU usage
@@ -315,12 +312,8 @@ public class FireflyLuciferin extends Application {
         configureStartupLogging();
         if (main.whoAmI == 1) {
 //            if (main.getConfig().isWebMcpServerEnabled()) {
-//                mcpServer.start();
+//                configServer.start();
 //            }
-//            if (main.getConfig().isWebMcpServerEnabled() || main.isHeadlessMode()) {
-            if (main.getConfig().isWebMcpServerEnabled()) {
-                configServer.start();
-            }
         }
         // Manage tray icon and framerate dialog
         main.guiManager = new GuiManager(true);
