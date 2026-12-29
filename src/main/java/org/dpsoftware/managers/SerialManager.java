@@ -188,16 +188,16 @@ public class SerialManager {
         gwDevice.setDeviceIP(MainSingleton.getInstance().serial.getSystemPortName());
         gwDevice.setDhcpInUse(false);
         gwDevice.setWifi(Constants.DASH);
-        gwDevice.setDeviceVersion(Constants.DASH);
-        gwDevice.setDeviceBoard(Constants.DASH);
+        gwDevice.setDeviceVersion("6.0.0");
+        gwDevice.setDeviceBoard("adalight_rgb_clone");
         gwDevice.setMac(Constants.DASH);
         gwDevice.setGpio(Constants.DASH);
-        gwDevice.setNumberOfLEDSconnected(Constants.DASH);
+        gwDevice.setNumberOfLEDSconnected("52");
         gwDevice.setLastSeen(MainSingleton.getInstance().formatter.format(new Date()));
-        gwDevice.setFirmwareType(Constants.DASH);
-        gwDevice.setBaudRate(Constants.DASH);
+        gwDevice.setFirmwareType("LIGHT");
+        gwDevice.setBaudRate("500000");
         gwDevice.setMqttTopic(Constants.DASH);
-        gwDevice.setColorMode(Constants.DASH);
+        gwDevice.setColorMode("1");
         gwDevice.setColorOrder(Enums.ColorOrder.GRB_GRBW.name());
         gwDevice.setLdrValue(Constants.DASH);
         gwDevice.setRelayPin(Constants.DASH);
@@ -300,7 +300,7 @@ public class SerialManager {
         serial.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, main.config.getTimeout(), 0);
         log.info("{}{}", CommonUtility.getWord(LabelKey.SERIAL_PORT_IN_USE), serial.getSystemPortName());
         GuiSingleton.getInstance().deviceTableData.add(createDefaultDevice());
-        statusLines.forEach(this::handleSerialEvent);
+//        statusLines.forEach(this::handleSerialEvent);
         log.info("Connected: Serial {} at {} baud", serial.getDescriptivePortName(), serial.getBaudRate());
         main.serialConnected = true;
         main.communicationError = false;
@@ -323,16 +323,18 @@ public class SerialManager {
         serial.addDataListener(new SerialPortDataListener() {
             @Override
             public int getListeningEvents() {
-                return SerialPort.LISTENING_EVENT_DATA_AVAILABLE | SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
+//                return SerialPort.LISTENING_EVENT_DATA_AVAILABLE | SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
+                return SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
             }
 
             @Override
             public void serialEvent(SerialPortEvent event) {
-                if (event.getEventType() == SerialPort.LISTENING_EVENT_DATA_AVAILABLE) {
-                    for (String line : readSerialLines(serial, pending)) {
-                        handleSerialEvent(line);
-                    }
-                } else if (event.getEventType() == SerialPort.LISTENING_EVENT_PORT_DISCONNECTED) {
+//                if (event.getEventType() == SerialPort.LISTENING_EVENT_DATA_AVAILABLE) {
+//                    for (String line : readSerialLines(serial, pending)) {
+//                        handleSerialEvent(line);
+//                    }
+//                } else if (event.getEventType() == SerialPort.LISTENING_EVENT_PORT_DISCONNECTED) {
+                if (event.getEventType() == SerialPort.LISTENING_EVENT_PORT_DISCONNECTED) {
                     CONNECTION_EXECUTOR.execute(() -> {
                         synchronized (CONNECTION_LOCK) {
                             if (request == connectionRequest && serial == MainSingleton.getInstance().serial) {
@@ -429,6 +431,8 @@ public class SerialManager {
                             finishSerialConnection(serial, request, List.of(), new StringBuilder());
                             return;
                         }
+//test
+                        main.guiManager.pipelineManager.startCapturePipeline();
                     }
                 }
             } catch (RuntimeException e) {
@@ -629,6 +633,7 @@ public class SerialManager {
      *
      * @param inputLine input string
      */
+/*
     public void handleSerialEvent(String inputLine) {
         try {
             log.debug(inputLine);
@@ -699,6 +704,7 @@ public class SerialManager {
             log.trace("Unknown serial message ignored", e);
         }
     }
+*/
 
     /**
      * Send the current LED and device parameters over serial.
