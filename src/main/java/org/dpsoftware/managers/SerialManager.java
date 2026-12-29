@@ -295,7 +295,7 @@ public class SerialManager {
      * @param pending      buffer holding any partial line from the probe
      * @param ongoingProbe probe to accept a late response at the fallback rate, or {@code null} once detection is complete
      */
-    private void finishSerialConnection(SerialPort serial, long request, List<String> statusLines, StringBuilder pending, BaudRateProbe ongoingProbe) {
+    private void finishSerialConnection(SerialPort serial, long request, List<String> statusLines, StringBuilder pending) {
         MainSingleton main = MainSingleton.getInstance();
         serial.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, main.config.getTimeout(), 0);
         log.info("{}{}", CommonUtility.getWord(LabelKey.SERIAL_PORT_IN_USE), serial.getSystemPortName());
@@ -305,7 +305,7 @@ public class SerialManager {
         main.serialConnected = true;
         main.communicationError = false;
         main.output = serial.getOutputStream();
-        listenSerialEvents(serial, request, pending, ongoingProbe);
+        listenSerialEvents(serial, request, pending);
         if (main.guiManager != null) {
             main.guiManager.trayIconManager.resetTray();
         }
@@ -319,10 +319,8 @@ public class SerialManager {
      * @param pending      buffer holding any partial line between reads
      * @param ongoingProbe probe awaiting a firmware baud rate report after fallback, or {@code null}
      */
-    private void listenSerialEvents(SerialPort serial, long request, StringBuilder pending, BaudRateProbe ongoingProbe) {
+    private void listenSerialEvents(SerialPort serial, long request, StringBuilder pending) {
         serial.addDataListener(new SerialPortDataListener() {
-            private boolean awaitingRate = ongoingProbe != null;
-
             @Override
             public int getListeningEvents() {
                 return SerialPort.LISTENING_EVENT_DATA_AVAILABLE | SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
@@ -333,19 +331,6 @@ public class SerialManager {
                 if (event.getEventType() == SerialPort.LISTENING_EVENT_DATA_AVAILABLE) {
                     for (String line : readSerialLines(serial, pending)) {
                         handleSerialEvent(line);
-                        if (awaitingRate) {
-                            Enums.BaudRate detected = reportedBaudRate(line);
-                            if (detected != null) {
-                                awaitingRate = false;
-                                CONNECTION_EXECUTOR.execute(() -> {
-                                    synchronized (CONNECTION_LOCK) {
-                                        if (request == connectionRequest) {
-                                            ongoingProbe.applyDetectedRate(detected);
-                                        }
-                                    }
-                                });
-                            }
-                        }
                     }
                 } else if (event.getEventType() == SerialPort.LISTENING_EVENT_PORT_DISCONNECTED) {
                     CONNECTION_EXECUTOR.execute(() -> {
@@ -440,12 +425,8 @@ public class SerialManager {
                                     LabelKey.SERIAL_ERROR_TITLE, TrayIcon.MessageType.ERROR);
                             log.error(CommonUtility.getWord(LabelKey.SERIAL_ERROR_OPEN_HEADER));
                         }
-                        if (baudRate.isEmpty()) {
-                            new BaudRateProbe(serial, request).tryNextRate();
-                            return;
-                        }
                         if (serial.setComPortParameters(Integer.parseInt(baudRate), 8, 1, SerialPort.NO_PARITY)) {
-                            finishSerialConnection(serial, request, List.of(), new StringBuilder(), null);
+                            finishSerialConnection(serial, request, List.of(), new StringBuilder());
                             return;
                         }
                     }
@@ -850,160 +831,4 @@ public class SerialManager {
     public record BaudRateAdjustment(String profile, String port, String previousRate, String detectedRate,
                                      String message) {
     }
-
-    /**
-     * Listen for firmware status while trying the baud rates supported by Luciferin.
-     */
-    private final class BaudRateProbe implements Runnable {
-        private final SerialPort serial;
-        private final long request;
-        private final String profile;
-        private final String configuredRate;
-        private final Enums.BaudRate fallback;
-        private final Iterator<Enums.BaudRate> rates;
-        private final StringBuilder pending = new StringBuilder();
-        private final Deque<String> statusLines = new ArrayDeque<>();
-        private boolean tryingConfiguredRate;
-        private long deadline;
-
-        /**
-         * Capture the active profile and build the list of rates to try, starting with the saved rate when supported.
-         *
-         * @param serial  open port to probe
-         * @param request identifier of the connection that owns the probe
-         */
-        private BaudRateProbe(SerialPort serial, long request) {
-            this.serial = serial;
-            this.request = request;
-            MainSingleton main = MainSingleton.getInstance();
-            var config = main.config;
-            profile = main.profileArg;
-            configuredRate = config.getBaudRate();
-            Enums.BaudRate preferred = config.isFullFirmware() ? Enums.BaudRate.BAUD_RATE_115200 : Enums.BaudRate.BAUD_RATE_500000;
-            Enums.BaudRate saved = Enums.BaudRate.findByExtendedVal(configuredRate);
-            tryingConfiguredRate = saved != null;
-            fallback = saved == null ? preferred : saved;
-            Set<Enums.BaudRate> candidates = new LinkedHashSet<>(List.of(fallback, preferred));
-            candidates.add(config.isFullFirmware() ? Enums.BaudRate.BAUD_RATE_500000 : Enums.BaudRate.BAUD_RATE_115200);
-            candidates.addAll(List.of(Enums.BaudRate.values()));
-            rates = candidates.iterator();
-        }
-
-        /**
-         * Log and try each candidate until the driver accepts one, or restore the fallback rate when the list is exhausted.
-         */
-        private void tryNextRate() {
-            pending.setLength(0);
-            statusLines.clear();
-            while (rates.hasNext()) {
-                if (!tryingConfiguredRate && baudRateScanNotice == null) {
-                    log.info("Scanning for the device baud rate on {}", serial.getSystemPortName());
-                    setBaudRateScanNotice(CommonUtility.getWord(LabelKey.BAUDRATE_SCAN_MESSAGE).replace("{0}", serial.getSystemPortName()));
-                }
-                tryingConfiguredRate = false;
-                int rate = Integer.parseInt(rates.next().getBaudRate());
-                log.info("Trying {} baud on {}", rate, serial.getSystemPortName());
-                serial.flushIOBuffers();
-                if (serial.setComPortParameters(rate, 8, 1, SerialPort.NO_PARITY)) {
-                    deadline = System.nanoTime() + BAUD_RATE_PROBE_NANOS;
-                    CONNECTION_EXECUTOR.schedule(this, 50, TimeUnit.MILLISECONDS);
-                    return;
-                }
-            }
-            setBaudRateScanNotice(null);
-            if (serial.setBaudRate(Integer.parseInt(fallback.getBaudRate()))) {
-                log.warn("Could not detect baud rate on {}. Using configured rate {}", serial.getSystemPortName(), fallback.getBaudRate());
-                finishSerialConnection(serial, request, List.of(), pending, this);
-            } else {
-                retrySerialConnection(request, "", "");
-            }
-        }
-
-        /**
-         * Poll only while this connection request is current and retry the connection if polling fails.
-         */
-        @Override
-        public void run() {
-            synchronized (CONNECTION_LOCK) {
-                if (request != connectionRequest) {
-                    return;
-                }
-                try {
-                    poll();
-                } catch (RuntimeException e) {
-                    log.error("Could not detect baud rate on {}", serial.getSystemPortName(), e);
-                    retrySerialConnection(request, "", "");
-                }
-            }
-        }
-
-        /**
-         * Check for a firmware report and advance to the next baud rate when the current attempt times out.
-         */
-        private void poll() {
-            if (serial.bytesAvailable() < 0) {
-                retrySerialConnection(request, "", "");
-                return;
-            }
-            Enums.BaudRate detected = null;
-            for (String line : readSerialLines(serial, pending)) {
-                if (statusLines.size() == 32) {
-                    statusLines.removeFirst();
-                }
-                statusLines.addLast(line);
-                Enums.BaudRate reported = reportedBaudRate(line);
-                if (reported != null) {
-                    detected = reported;
-                }
-            }
-            if (detected != null) {
-                setBaudRateScanNotice(null);
-                applyDetectedRate(detected);
-                finishSerialConnection(serial, request, List.copyOf(statusLines), pending, null);
-            } else if (System.nanoTime() >= deadline) {
-                tryNextRate();
-            } else {
-                CONNECTION_EXECUTOR.schedule(this, 50, TimeUnit.MILLISECONDS);
-            }
-        }
-
-        /**
-         * Apply the reported rate to the port and publish an alert after a profile correction is saved.
-         *
-         * @param detected supported baud rate reported by the firmware
-         */
-        private void applyDetectedRate(Enums.BaudRate detected) {
-            int workingRate = serial.getBaudRate();
-            String detectedRate = detected.getBaudRate();
-            int reportedRate = Integer.parseInt(detectedRate);
-            String port = serial.getSystemPortName();
-            if (reportedRate != workingRate) {
-                log.info("Applying detected rate of {} baud on {}", reportedRate, port);
-                if (!serial.setBaudRate(reportedRate)) {
-                    serial.setBaudRate(workingRate);
-                    log.warn("Could not apply reported rate {} on {}", reportedRate, port);
-                }
-            }
-            if (Objects.equals(configuredRate, detectedRate)) {
-                return;
-            }
-            try {
-                if (!new StorageManager().writeDetectedBaudRate(profile, port, configuredRate, detectedRate)) {
-                    return;
-                }
-                String message = CommonUtility.getWord(LabelKey.BAUDRATE_MISMATCH_MESSAGE)
-                        .replace("{0}", port).replace("{1}", Objects.toString(configuredRate, Constants.DASH)).replace("{2}", detectedRate);
-                BaudRateAdjustment adjustment = new BaudRateAdjustment(profile, port, configuredRate, detectedRate, message);
-                baudRateAdjustment = adjustment;
-                log.warn("Baud rate mismatch on {}: updated the profile from {} to {} baud", port, configuredRate, detectedRate);
-                GuiManager gui = MainSingleton.getInstance().guiManager;
-                if (gui != null) {
-                    Platform.runLater(() -> gui.showSerialBaudRateAdjustment(adjustment));
-                }
-            } catch (IOException e) {
-                log.error("Could not save detected baud rate {} on {}", detectedRate, port, e);
-            }
-        }
-    }
-
 }
