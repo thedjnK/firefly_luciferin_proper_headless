@@ -743,29 +743,6 @@ public class GrabberManager {
      * Ping device
      */
     public void pingDevice() {
-        if (MainSingleton.getInstance().config.isFullFirmware() && log.isDebugEnabled()) {
-            ScheduledExecutorService scheduledExecutorService = Executors.newScheduledThreadPool(1);
-            Runnable framerateTask = () -> {
-                if (CommonUtility.getDeviceToUse() != null && CommonUtility.getDeviceToUse().getDeviceIP() != null
-                        && NetworkManager.isValidIp(CommonUtility.getDeviceToUse().getDeviceIP())) {
-                    String deviceIp = CommonUtility.getDeviceToUse().getDeviceIP();
-                    if (NativeExecutor.isWindows() || !linuxPingUnavailable) {
-                        List<String> pingCmd = new ArrayList<>(Arrays.stream(NativeExecutor.isWindows() ? Constants.PING_WINDOWS : Constants.PING_LINUX).toList());
-                        pingCmd.add(deviceIp);
-                        List<String> pingResult = NativeExecutor.runNative(pingCmd.toArray(String[]::new), 4000);
-                        if (NativeExecutor.isWindows() || !pingResult.isEmpty()) {
-                            return;
-                        }
-                        linuxPingUnavailable = true;
-                        log.debug("Linux ping command not available, using curl HEAD fallback.");
-                    }
-                    List<String> curlCmd = new ArrayList<>(Arrays.stream(Constants.CURL_HEAD_LINUX).toList());
-                    curlCmd.add(Constants.HTTP + deviceIp);
-                    NativeExecutor.runNative(curlCmd.toArray(String[]::new), 4000);
-                }
-            };
-            scheduledExecutorService.scheduleAtFixedRate(framerateTask, 0, 5, TimeUnit.SECONDS);
-        }
     }
 
     /**
@@ -796,12 +773,6 @@ public class GrabberManager {
             if (MainSingleton.getInstance().FPS_GW_CONSUMER == 0 && framerateAlert.get() == iterationNumber && MainSingleton.getInstance().config.isFullFirmware()) {
                 log.info("Glow Worm Luciferin is not responding, restarting...");
                 NativeExecutor.restartNativeInstance();
-            }
-            if (MainSingleton.getInstance().FPS_GW_CONSUMER == 0 && framerateAlert.get() == 1 && MainSingleton.getInstance().config.isFullFirmware() && !MainSingleton.getInstance().config.isMultiScreenSingleDevice()) {
-                if (MainSingleton.getInstance().guiManager.pipelineManager.scheduledExecutorService.isShutdown()) {
-                    log.info("Reconnecting with the device...");
-                    MainSingleton.getInstance().guiManager.pipelineManager.startWiFiMqttManagedPipeline();
-                }
             }
             if (framerateAlert.get() == benchIteration && !notified.get() && MainSingleton.getInstance().FPS_GW_CONSUMER > 0) {
                 notified.set(true);

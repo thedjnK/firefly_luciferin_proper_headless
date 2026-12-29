@@ -140,17 +140,6 @@ public class FireflyLuciferin extends Application {
         MainSingleton main = MainSingleton.getInstance();
         if (tempNightMode != main.nightMode) {
             log.info("Night Mode: {}", main.nightMode);
-            if (main.getConfig() != null && main.getConfig().isFullFirmware()) {
-                StateDto stateDto = new StateDto();
-                stateDto.setState(Constants.ON);
-                stateDto.setBrightness(CommonUtility.getNightBrightness());
-                log.info(String.valueOf(stateDto.getBrightness()));
-                if (CommonUtility.getDeviceToUse() != null) {
-                    stateDto.setMAC(CommonUtility.getDeviceToUse().getMac());
-                }
-                stateDto.setWhitetemp(main.getConfig().getWhiteTemperature());
-                NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_DEFAULT_MQTT), CommonUtility.toJsonString(stateDto));
-            }
         }
     }
 
@@ -322,16 +311,6 @@ public class FireflyLuciferin extends Application {
         if (CommonUtility.isSingleDeviceMainInstance() || !CommonUtility.isSingleDeviceMultiScreen()) {
             serialManager.initSerial();
         }
-        if (main.getConfig().isMqttEnable()) {
-            connectToMqttServer();
-        } else {
-            log.info(Constants.MQTT_DISABLED);
-            if (main.getConfig().isFullFirmware()) {
-                UdpServer udpServer = new UdpServer();
-                NetworkSingleton.getInstance().udpBroadcastReceiverRunning = true;
-                udpServer.receiveBroadcastUDPPacket();
-            }
-        }
         grabberManager.createBackgroundTasks();
         grabberManager.pingDevice();
         imageProcessor.calculateBorders();
@@ -353,9 +332,7 @@ public class FireflyLuciferin extends Application {
                         manageAutoStart();
             }
         }
-        if (!main.getConfig().isMqttEnable() && !main.getConfig().isFullFirmware()) {
-            serialManager.manageSolidLed();
-        }
+        serialManager.manageSolidLed();
         scheduleBackgroundTasks(stage);
         // Preload main dialog that requires 1.8s to laod the FXML (more or less on a 13900K CPU)
 //        if (NativeExecutor.isSystemTraySupported() && !main.isHeadlessMode()) {

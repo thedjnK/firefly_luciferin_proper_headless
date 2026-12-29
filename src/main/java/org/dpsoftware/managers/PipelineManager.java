@@ -516,68 +516,6 @@ public class PipelineManager {
     }
 
     /**
-     * Start high performance WiFi/MQTT pipeline, FULL firmware required
-     */
-    public void startWiFiMqttManagedPipeline() {
-        GuiSingleton.getInstance().waitingForSatellites = false;
-        scheduledExecutorService = Executors.newScheduledThreadPool(1);
-        ScheduledExecutorService startupExecutor = scheduledExecutorService;
-        SatelliteWaitNotice satelliteWaitNotice = new SatelliteWaitNotice();
-        AtomicInteger retryNumber = new AtomicInteger();
-        Runnable framerateTask = () -> {
-            if (startupExecutor.isShutdown()) return;
-            // Waiting Device to Use
-            GlowWormDevice glowWormDeviceToUse = CommonUtility.getDeviceToUse();
-            // Check if the connected device match the minimum firmware version requirements for this Firefly Luciferin version
-            Boolean firmwareMatchMinRequirements = (MainSingleton.getInstance().whoAmI == 1 || !CommonUtility.isSingleDeviceMultiScreen()) ? upgradeManager.firmwareMatchMinimumRequirements() : null;
-            var satellites = MainSingleton.getInstance().config.getSatellites();
-            boolean satellitesReady = satellites != null && GuiSingleton.getInstance().deviceTableData != null
-                    && (satellites.isEmpty() || isSatellitesEngaged());
-            boolean waitingForSatellites = !MainSingleton.getInstance().RUNNING
-                    && satellites != null && !satellites.isEmpty() && !satellitesReady;
-            satelliteWaitNotice.update(waitingForSatellites, System.nanoTime());
-            if (satellitesReady
-                    && (CommonUtility.isSingleDeviceOtherInstance() || firmwareMatchMinRequirements != null)) {
-                if (CommonUtility.isSingleDeviceOtherInstance() || Boolean.TRUE.equals(firmwareMatchMinRequirements)) {
-                    setRunning();
-                    NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_ASPECT_RATIO), MainSingleton.getInstance().config.getDefaultLedMatrix());
-                    MainSingleton.getInstance().guiManager.trayIconManager.setTrayIconImage(Enums.PlayerStatus.PLAY);
-                    StateDto stateDto = new StateDto();
-                    stateDto.setState(Constants.ON);
-                    stateDto.setBrightness(CommonUtility.getNightBrightness());
-                    stateDto.setWhitetemp(MainSingleton.getInstance().config.getWhiteTemperature());
-                    stateDto.setMAC(glowWormDeviceToUse.getMac());
-                    turnOnLEDs(stateDto);
-                    if ((MainSingleton.getInstance().config.isFullFirmware() && MainSingleton.getInstance().config.isWirelessStream())) {
-                        // If multi display change stream topic
-                        if (retryNumber.getAndIncrement() < 5 && MainSingleton.getInstance().config.getMultiMonitor() > 1 && !CommonUtility.isSingleDeviceMultiScreen()) {
-                            NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_UNSUBSCRIBE_STREAM),
-                                    CommonUtility.toJsonString(new UnsubscribeInstanceDto(String.valueOf(MainSingleton.getInstance().whoAmI), MainSingleton.getInstance().config.getOutputDevice())));
-                            CommonUtility.sleepSeconds(1);
-                        } else {
-                            retryNumber.set(0);
-                            stateDto.setEffect(Constants.STATE_ON_GLOWWORMWIFI);
-                            stateDto.setFfeffect(LocalizedEnum.fromBaseStr(Enums.Effect.class, MainSingleton.getInstance().config.getEffect()).getBaseI18n());
-                            NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_DEFAULT_MQTT), CommonUtility.toJsonString(stateDto));
-                        }
-                    } else {
-                        stateDto.setEffect(Constants.STATE_ON_GLOWWORM);
-                        NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_DEFAULT_MQTT), CommonUtility.toJsonString(stateDto));
-                    }
-                    if (MainSingleton.getInstance().FPS_GW_CONSUMER > 0 || !MainSingleton.getInstance().RUNNING) {
-                        scheduledExecutorService.shutdown();
-                    }
-                } else {
-                    stopForFirmwareUpgrade();
-                }
-            } else {
-                log.info(waitingForSatellites ? "Waiting for the configured satellites..." : "Waiting device for my instance...");
-            }
-        };
-        scheduledExecutorService.scheduleAtFixedRate(framerateTask, 1, 1, TimeUnit.SECONDS);
-    }
-
-    /**
      * Stop capturing pipeline, firmware on the running device is too old
      */
     private void stopForFirmwareUpgrade() {

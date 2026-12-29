@@ -498,13 +498,9 @@ public class SerialManager {
                 MainSingleton.getInstance().config.setToggleLed(toggleLed);
             }
         }
-        if (MainSingleton.getInstance().config.isFullFirmware()) {
-            MainSingleton.getInstance().fireflyEffect = 100;
-        } else {
-            for (Enums.Effect ef : Enums.Effect.values()) {
-                if (ef.getBaseI18n().equals(MainSingleton.getInstance().config.getEffect())) {
-                    MainSingleton.getInstance().fireflyEffect = ef.ordinal() + 1;
-                }
+        for (Enums.Effect ef : Enums.Effect.values()) {
+            if (ef.getBaseI18n().equals(MainSingleton.getInstance().config.getEffect())) {
+                MainSingleton.getInstance().fireflyEffect = ef.ordinal() + 1;
             }
         }
         if (!ManagerSingleton.getInstance().serialVersionOk) {
@@ -638,13 +634,6 @@ public class SerialManager {
             log.debug(inputLine);
             GuiSingleton.getInstance().deviceTableData.forEach(glowWormDevice -> {
                 if (glowWormDevice.getDeviceName().equals(Constants.USB_DEVICE)) {
-                    if (!MainSingleton.getInstance().config.isMqttEnable() && MainSingleton.getInstance().config.isFullFirmware()) {
-                        GuiSingleton.getInstance().deviceTableData.forEach(gwDevice -> {
-                            if (glowWormDevice.getMac().equals(gwDevice.getMac())) {
-                                gwDevice.setLastSeen(MainSingleton.getInstance().formatter.format(new Date()));
-                            }
-                        });
-                    }
                     glowWormDevice.setLastSeen(MainSingleton.getInstance().formatter.format(new Date()));
                     // Skipping the Setting LED loop from Glow Worm Luciferin Serial communication
                     if (!inputLine.contains(Constants.SETTING_LED_SERIAL)) {
@@ -680,7 +669,7 @@ public class SerialManager {
                             if (rate != null) {
                                 glowWormDevice.setBaudRate(rate.getBaudRate());
                             }
-                        } else if ((!MainSingleton.getInstance().config.isFullFirmware() || !MainSingleton.getInstance().config.isMqttEnable()) && inputLine.contains(Constants.SERIAL_FRAMERATE)) {
+                        } else if (inputLine.contains(Constants.SERIAL_FRAMERATE)) {
                             MainSingleton.getInstance().FPS_GW_CONSUMER = Float.parseFloat(inputLine.replace(Constants.SERIAL_FRAMERATE, ""));
                         } else if (inputLine.contains(Constants.SERIAL_LDR)) {
                             MainSingleton.getInstance().ldrStrength = Integer.parseInt(inputLine.replace(Constants.SERIAL_LDR, ""));
@@ -730,7 +719,7 @@ public class SerialManager {
         ScheduledExecutorService scheduledExecutorService = Executors.newScheduledThreadPool(2);
         scheduledExecutorService.scheduleAtFixedRate(() -> {
             if (!MainSingleton.getInstance().RUNNING) {
-                if (MainSingleton.getInstance().config.isToggleLed() && !MainSingleton.getInstance().config.isFullFirmware()) {
+                if (MainSingleton.getInstance().config.isToggleLed()) {
                     Color[] colorToUse = new Color[1];
                     if (MainSingleton.getInstance().colorInUse == null) {
                         String[] color = MainSingleton.getInstance().config.getColorChooser().split(",");

@@ -123,35 +123,9 @@ public class CommonUtility {
      */
     public static GlowWormDevice getDeviceToUse() {
         GlowWormDevice glowWormDeviceToUse = new GlowWormDevice();
-        // MQTT Stream
-        if (MainSingleton.getInstance().config.isWirelessStream()) {
-            if (!MainSingleton.getInstance().config.getOutputDevice().equals(Constants.SERIAL_PORT_AUTO) || MainSingleton.getInstance().config.getMultiMonitor() > 1) {
-                String outputDevice = MainSingleton.getInstance().config.getOutputDevice();
-                String staticGlowWormIp = MainSingleton.getInstance().config.getStaticGlowWormIp();
-                glowWormDeviceToUse = GuiSingleton.getInstance().deviceTableData.stream()
-                        .filter(glowWormDevice -> glowWormDevice.getDeviceName().equals(outputDevice)
-                                || glowWormDevice.getDeviceIP().equals(outputDevice)
-                                || (NetworkManager.isValidIp(staticGlowWormIp) && glowWormDevice.getDeviceIP().equals(staticGlowWormIp)))
-                        .findAny().orElse(null);
-            } else if (GuiSingleton.getInstance().deviceTableData != null && !GuiSingleton.getInstance().deviceTableData.isEmpty()) {
-                glowWormDeviceToUse = GuiSingleton.getInstance().deviceTableData.getFirst();
-            }
-        } else if (MainSingleton.getInstance().config.isFullFirmware()) { // MQTT Enabled
-            // Waiting both MQTT and serial device
-            GlowWormDevice glowWormDeviceSerial = GuiSingleton.getInstance().deviceTableData.stream()
-                    .filter(glowWormDevice -> glowWormDevice.getDeviceName().equals(Constants.USB_DEVICE))
-                    .findAny().orElse(null);
-            if (glowWormDeviceSerial != null && glowWormDeviceSerial.getMac() != null) {
-                glowWormDeviceToUse = GuiSingleton.getInstance().deviceTableData.stream()
-                        .filter(glowWormDevice -> glowWormDevice.getMac().equals(glowWormDeviceSerial.getMac()))
-                        .filter(glowWormDevice -> !glowWormDevice.getDeviceName().equals(Constants.USB_DEVICE))
-                        .findAny().orElse(null);
-            }
-        } else { // Serial only
-            glowWormDeviceToUse = GuiSingleton.getInstance().deviceTableData.stream()
-                    .filter(glowWormDevice -> glowWormDevice.getDeviceName().equals(Constants.USB_DEVICE))
-                    .findAny().orElse(null);
-        }
+        glowWormDeviceToUse = GuiSingleton.getInstance().deviceTableData.stream()
+                .filter(glowWormDevice -> glowWormDevice.getDeviceName().equals(Constants.USB_DEVICE))
+                .findAny().orElse(null);
         return glowWormDeviceToUse;
     }
 
@@ -455,11 +429,6 @@ public class CommonUtility {
                         ? Constants.DASH
                         : Enums.BaudRate.findByValue(Integer.parseInt(actualObj.get(Constants.BAUD_RATE).toString())).getBaudRate()
         );
-        deviceToAdd.setMqttTopic(
-                actualObj.get(Constants.MQTT_TOPIC) == null
-                        ? (MainSingleton.getInstance().config.isFullFirmware() ? Constants.MQTT_BASE_TOPIC : Constants.DASH)
-                        : actualObj.get(Constants.MQTT_TOPIC).textValue()
-        );
         deviceToAdd.setColorMode(deviceColorMode);
         deviceToAdd.setColorOrder(Enums.ColorOrder.findByValue(deviceColorOrderInt).name());
         deviceToAdd.setLdrValue(
@@ -698,38 +667,11 @@ public class CommonUtility {
                 && !Enums.Effect.MUSIC_MODE_RAINBOW.equals(effectInUse)) {
             if (MainSingleton.getInstance().config.isToggleLed()) {
                 String[] color = MainSingleton.getInstance().config.getColorChooser().split(",");
-                if (MainSingleton.getInstance().config.isFullFirmware()) {
-                    StateDto stateDto = new StateDto();
-                    stateDto.setState(Constants.ON);
-                    stateDto.setEffect(MainSingleton.getInstance().config.getEffect());
-                    ColorDto colorDto = new ColorDto();
-                    colorDto.setR(Integer.parseInt(color[0]));
-                    colorDto.setG(Integer.parseInt(color[1]));
-                    colorDto.setB(Integer.parseInt(color[2]));
-                    stateDto.setColor(colorDto);
-                    stateDto.setBrightness(CommonUtility.getNightBrightness());
-                    if (CommonUtility.getDeviceToUse() != null) {
-                        stateDto.setMAC(CommonUtility.getDeviceToUse().getMac());
-                    }
-                    NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_DEFAULT_MQTT), CommonUtility.toJsonString(stateDto));
-                } else {
-                    SerialManager serialManager = new SerialManager();
-                    serialManager.sendSerialParams(Integer.parseInt(color[0]), Integer.parseInt(color[1]), Integer.parseInt(color[2]));
-                }
+                SerialManager serialManager = new SerialManager();
+                serialManager.sendSerialParams(Integer.parseInt(color[0]), Integer.parseInt(color[1]), Integer.parseInt(color[2]));
             } else {
-                if (MainSingleton.getInstance().config.isFullFirmware()) {
-                    StateDto stateDto = new StateDto();
-                    stateDto.setState(Constants.OFF);
-                    stateDto.setEffect(Constants.SOLID);
-                    stateDto.setBrightness(CommonUtility.getNightBrightness());
-                    if (CommonUtility.getDeviceToUse() != null) {
-                        stateDto.setMAC(CommonUtility.getDeviceToUse().getMac());
-                    }
-                    NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_DEFAULT_MQTT), CommonUtility.toJsonString(stateDto));
-                } else {
-                    SerialManager serialManager = new SerialManager();
-                    serialManager.sendSerialParams(0, 0, 0);
-                }
+                SerialManager serialManager = new SerialManager();
+                serialManager.sendSerialParams(0, 0, 0);
             }
         }
     }
@@ -757,26 +699,14 @@ public class CommonUtility {
             if (!MainSingleton.getInstance().exitTriggered) {
                 CommonUtility.sleepMilliseconds(100);
             }
-            if (currentConfig.isFullFirmware()) {
-                StateDto stateDto = new StateDto();
-                stateDto.setState(Constants.OFF);
-                stateDto.setEffect(Constants.SOLID);
-                stateDto.setBrightness(CommonUtility.getNightBrightness());
-                stateDto.setWhitetemp(MainSingleton.getInstance().config.getWhiteTemperature());
-                if (CommonUtility.getDeviceToUse() != null) {
-                    stateDto.setMAC(CommonUtility.getDeviceToUse().getMac());
-                }
-                NetworkManager.publishToTopic(NetworkManager.getTopic(Constants.TOPIC_DEFAULT_MQTT), CommonUtility.toJsonString(stateDto), false, false, qos);
-            } else {
-                java.awt.Color[] leds = new java.awt.Color[1];
-                try {
-                    leds[0] = new java.awt.Color(0, 0, 0);
-                    MainSingleton.getInstance().config.setBrightness(CommonUtility.getNightBrightness());
-                    SerialManager serialManager = new SerialManager();
-                    serialManager.sendColorsViaUSB(leds);
-                } catch (IOException e) {
-                    log.error(e.getMessage());
-                }
+            java.awt.Color[] leds = new java.awt.Color[1];
+            try {
+                leds[0] = new java.awt.Color(0, 0, 0);
+                MainSingleton.getInstance().config.setBrightness(CommonUtility.getNightBrightness());
+                SerialManager serialManager = new SerialManager();
+                serialManager.sendColorsViaUSB(leds);
+            } catch (IOException e) {
+                log.error(e.getMessage());
             }
         }
     }
