@@ -50,7 +50,6 @@ class MiscTabOptionsTest {
         assertEquals("45", MiscTabOptions.storedFramerate("45 FPS"));
         assertEquals(Enums.Framerate.UNLOCKED.getBaseI18n(),
                 MiscTabOptions.storedFramerate(Enums.Framerate.UNLOCKED.getI18n()));
-        assertTrue(MiscTabOptions.isAudioEffect(Enums.Effect.MUSIC_MODE_VU_METER.getBaseI18n()));
     }
 
     /**
@@ -61,8 +60,6 @@ class MiscTabOptionsTest {
         Configuration config = new Configuration();
         assertTrue(MiscTabOptions.applyWebChange(config, "gamma", DoubleNode.valueOf(2.2)));
         assertEquals(2.2, config.getGamma());
-        assertTrue(MiscTabOptions.applyWebChange(config, "audioLoopbackGain", DoubleNode.valueOf(1.5)));
-        assertEquals(1.5f, config.getAudioLoopbackGain());
         assertThrows(IllegalArgumentException.class, () ->
                 MiscTabOptions.applyWebChange(config, "desiredFramerate", TextNode.valueOf("invalid")));
     }

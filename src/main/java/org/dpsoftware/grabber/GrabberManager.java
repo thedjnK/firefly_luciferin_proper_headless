@@ -28,7 +28,6 @@ import javafx.scene.control.ButtonType;
 import lombok.extern.slf4j.Slf4j;
 import org.dpsoftware.MainSingleton;
 import org.dpsoftware.NativeExecutor;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.Configuration;
 import org.dpsoftware.config.Constants;
 import org.dpsoftware.config.Enums;
@@ -678,11 +677,10 @@ public class GrabberManager {
      *              One instance every three threads seems to be the hot spot for performance.
      */
     private void producerTask(Robot robot) {
-        if (!AudioSingleton.getInstance().RUNNING_AUDIO || Enums.Effect.MUSIC_MODE_BRIGHT.getBaseI18n().equals(MainSingleton.getInstance().config.getEffect())
-                || Enums.Effect.MUSIC_MODE_RAINBOW.getBaseI18n().equals(MainSingleton.getInstance().config.getEffect())) {
+//        if (!AudioSingleton.getInstance().RUNNING_AUDIO) {
             PipelineManager.offerToTheQueue(ImageProcessor.getColors(robot, null));
             MainSingleton.getInstance().FPS_PRODUCER_COUNTER++;
-        }
+//        }
         //System.gc(); // uncomment when hammering the JVM
     }
 

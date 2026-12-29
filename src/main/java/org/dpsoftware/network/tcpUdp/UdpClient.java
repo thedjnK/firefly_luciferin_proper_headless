@@ -24,7 +24,6 @@ package org.dpsoftware.network.tcpUdp;
 import lombok.extern.slf4j.Slf4j;
 import org.dpsoftware.LEDCoordinate;
 import org.dpsoftware.MainSingleton;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.Constants;
 import org.dpsoftware.grabber.GrabberSingleton;
 import org.dpsoftware.network.NetworkSingleton;
@@ -203,7 +202,7 @@ public class UdpClient {
             StringBuilder sb = new StringBuilder();
             sb.append("DPsoftware").append(",");
             sb.append(numLedsPhysical).append(",");
-            sb.append((AudioSingleton.getInstance().AUDIO_BRIGHTNESS == 255 ? CommonUtility.getNightBrightness() : AudioSingleton.getInstance().AUDIO_BRIGHTNESS)).append(",");
+            sb.append(CommonUtility.getNightBrightness()).append(",");
             sb.append(chunkTotal).append(",");
             sb.append(chunkNum).append(",");
             sb.append(frameNum).append(",");

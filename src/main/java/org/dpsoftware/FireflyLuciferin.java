@@ -28,7 +28,6 @@ import javafx.application.Platform;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.*;
 import org.dpsoftware.grabber.GrabberManager;
 import org.dpsoftware.grabber.GrabberSingleton;
@@ -542,90 +541,9 @@ public class FireflyLuciferin extends Application {
         }
         int i = 0;
         if (leds != null && leds[0] != null) {
-            if (main.getConfig().isFullFirmware() && main.getConfig().isWirelessStream()) {
-                // Single part stream
-                if (main.ledNumber < Constants.FIRST_CHUNK || !Constants.JSON_STREAM) {
-                    sendChunck(i, leds, 1);
-                } else { // Multi part stream
-                    // First Chunk
-                    i = sendChunck(i, leds, 1);
-                    // Second Chunk
-                    i = sendChunck(i, leds, 2);
-                    // Third Chunk
-                    if (i >= Constants.SECOND_CHUNK && i < Constants.THIRD_CHUNK) {
-                        i = sendChunck(i, leds, 3);
-                    }
-                    // Fourth Chunk
-                    if (i >= Constants.THIRD_CHUNK && i < main.ledNumber) {
-                        sendChunck(i, leds, 4);
-                    }
-                }
-            } else {
-                serialManager.sendColorsViaUSB(leds);
-            }
+            serialManager.sendColorsViaUSB(leds);
         }
         main.FPS_CONSUMER_COUNTER++;
-    }
-
-    /**
-     * Send single chunk to MQTT topic
-     *
-     * @param i           index
-     * @param leds        LEDs array to send
-     * @param chunkNumber chunk number
-     * @return index of the remaining leds to send
-     */
-    int sendChunck(int i, Color[] leds, int chunkNumber) {
-        int firstChunk = Constants.FIRST_CHUNK;
-        StringBuilder ledStr = new StringBuilder();
-        int ledNum = leds.length;
-        if (Constants.JSON_STREAM) {
-            ledStr.append("{" + Constants.LED_NUM).append(ledNum).append(",");
-            ledStr.append("\"part\":").append(chunkNumber).append(",");
-            ledStr.append(Constants.STREAM);
-        } else {
-            ledStr.append(ledNum).append(",");
-            ledStr.append((AudioSingleton.getInstance().AUDIO_BRIGHTNESS == 255 ? CommonUtility.getNightBrightness() : AudioSingleton.getInstance().AUDIO_BRIGHTNESS)).append(",");
-            firstChunk = Constants.MAX_CHUNK;
-        }
-        switch (chunkNumber) {
-            case 1 -> {
-                // First chunk equals MAX_CHUNK when in byte array
-                while (i < firstChunk && i < ledNum) {
-                    ledStr.append(leds[i].getRGB());
-                    ledStr.append(",");
-                    i++;
-                }
-            }
-            case 2 -> {
-                while (i >= Constants.FIRST_CHUNK && i < Constants.SECOND_CHUNK && i < ledNum) {
-                    ledStr.append(leds[i].getRGB());
-                    ledStr.append(",");
-                    i++;
-                }
-            }
-            case 3 -> {
-                while (i >= Constants.SECOND_CHUNK && i < Constants.THIRD_CHUNK && i < ledNum) {
-                    ledStr.append(leds[i].getRGB());
-                    ledStr.append(",");
-                    i++;
-                }
-            }
-            case 4 -> {
-                while (i >= Constants.THIRD_CHUNK && i < ledNum) {
-                    ledStr.append(leds[i].getRGB());
-                    ledStr.append(",");
-                    i++;
-                }
-            }
-        }
-        if (Constants.JSON_STREAM) {
-            ledStr.append(".");
-            NetworkManager.stream(ledStr.toString().replace(",.", "") + "]}");
-        } else {
-            NetworkManager.streamColors(leds, ledStr);
-        }
-        return i;
     }
 
     /**

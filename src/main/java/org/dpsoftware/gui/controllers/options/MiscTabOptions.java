@@ -24,8 +24,6 @@ package org.dpsoftware.gui.controllers.options;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.dpsoftware.MainSingleton;
 import org.dpsoftware.NativeExecutor;
-import org.dpsoftware.audio.AudioLoopbackSoftware;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.Configuration;
 import org.dpsoftware.config.Constants;
 import org.dpsoftware.config.Enums;
@@ -76,88 +74,6 @@ public final class MiscTabOptions {
             return new Choice(unlocked ? rate.getBaseI18n() : rate.getI18n(),
                     unlocked ? rate.getI18n() : rate.getI18n() + Constants.FPS_VAL);
         }).toList();
-    }
-
-    /**
-     * Returns audio outputs offered by the Misc tab, including system devices.
-     *
-     * @return distinct audio device names
-     */
-    public static List<String> audioDeviceNames() {
-        Set<String> names = new LinkedHashSet<>();
-        if (NativeExecutor.isWindows()) {
-            names.add(Enums.Audio.DEFAULT_AUDIO_OUTPUT_WASAPI.getI18n());
-        }
-        names.add(Enums.Audio.DEFAULT_AUDIO_OUTPUT_NATIVE.getI18n());
-        try {
-            if (!AudioSingleton.getInstance().audioDevices.isEmpty()) {
-                AudioSingleton.getInstance().audioDevices.values().stream()
-                        .map(AudioDevice::getDeviceName).forEach(names::add);
-            } else {
-                new AudioLoopbackSoftware().getLoopbackDevices().values().stream()
-                        .map(AudioDevice::getDeviceName)
-                        .filter(name -> name.contains(Constants.LOOPBACK) || name.contains(Constants.SHARED))
-                        .forEach(names::add);
-            }
-        } catch (RuntimeException | LinkageError ignored) {
-            // Native audio discovery can be unavailable during headless startup.
-        }
-        return new ArrayList<>(names);
-    }
-
-    /**
-     * Returns audio choices without running native discovery on the HTTP thread.
-     * The first request starts discovery in the background if no devices are cached.
-     */
-    public static List<String> webAudioDeviceNames() {
-        if (!WEB_AUDIO_DISCOVERY_STARTED.get() && !AudioSingleton.getInstance().audioDevices.isEmpty()) {
-            return audioDeviceNames();
-        }
-        if (WEB_AUDIO_DISCOVERY_STARTED.compareAndSet(false, true)) {
-            Thread.ofPlatform().daemon().name("firefly-web-audio-discovery").start(() -> {
-                try {
-                    webAudioDevices = new AudioLoopbackSoftware().getLoopbackDevices().values().stream()
-                            .map(AudioDevice::getDeviceName)
-                            .filter(name -> name.contains(Constants.LOOPBACK) || name.contains(Constants.SHARED))
-                            .toList();
-                } catch (RuntimeException | LinkageError ignored) {
-                    // Native audio discovery can be unavailable during headless startup.
-                } finally {
-                    webAudioDiscoveryComplete = true;
-                }
-            });
-        }
-        Set<String> names = new LinkedHashSet<>();
-        if (NativeExecutor.isWindows()) {
-            names.add(Enums.Audio.DEFAULT_AUDIO_OUTPUT_WASAPI.getI18n());
-        }
-        names.add(Enums.Audio.DEFAULT_AUDIO_OUTPUT_NATIVE.getI18n());
-        names.addAll(webAudioDevices);
-        return new ArrayList<>(names);
-    }
-
-    public static boolean webAudioDiscoveryPending() {
-        return WEB_AUDIO_DISCOVERY_STARTED.get() && !webAudioDiscoveryComplete;
-    }
-
-    /**
-     * Checks whether an effect uses audio input controls instead of color controls.
-     *
-     * @param effectValue stored or localized effect value
-     * @return true for a music effect
-     */
-    public static boolean isAudioEffect(String effectValue) {
-        if (effectValue == null) {
-            return false;
-        }
-        Enums.Effect effect = LocalizedEnum.fromBaseStr(Enums.Effect.class, effectValue);
-        if (effect == null) {
-            effect = LocalizedEnum.fromStr(Enums.Effect.class, effectValue);
-        }
-        return effect == Enums.Effect.MUSIC_MODE_VU_METER
-                || effect == Enums.Effect.MUSIC_MODE_VU_METER_DUAL
-                || effect == Enums.Effect.MUSIC_MODE_BRIGHT
-                || effect == Enums.Effect.MUSIC_MODE_RAINBOW;
     }
 
     /**
@@ -272,8 +188,8 @@ public final class MiscTabOptions {
      */
     public static boolean applyWebChange(Configuration config, String field, JsonNode value) {
         if (!Set.of("toggleLed", "effect", "colorMode", "gamma", "brightness", "whiteTemperature",
-                "desiredFramerate", "smoothingType", "audioDevice", "audioLoopbackGain",
-                "nightModeFrom", "nightModeTo", "nightModeBrightness", "audioChannels").contains(field)) {
+                "desiredFramerate", "smoothingType",
+                "nightModeFrom", "nightModeTo", "nightModeBrightness").contains(field)) {
             return false;
         }
         if (value == null || value.isNull()) {
@@ -336,15 +252,6 @@ public final class MiscTabOptions {
                 SmoothingOptions.applyPreset(config, text);
                 PipelineManager.restartCapture(CommonUtility::run);
             }
-            case "audioDevice" -> {
-                config.setAudioDevice(text);
-                PipelineManager.restartCapture(CommonUtility::run);
-            }
-            case "audioLoopbackGain" -> {
-                float gain = Float.parseFloat(text);
-                if (gain < -5 || gain > 5) throw new IllegalArgumentException("Invalid audio gain");
-                config.setAudioLoopbackGain(gain);
-            }
             case "nightModeFrom" -> config.setNightModeFrom(java.time.LocalTime.parse(text).toString());
             case "nightModeTo" -> config.setNightModeTo(java.time.LocalTime.parse(text).toString());
             case "nightModeBrightness" -> {
@@ -352,7 +259,6 @@ public final class MiscTabOptions {
                     throw new IllegalArgumentException("Invalid night brightness");
                 config.setNightModeBrightness(text);
             }
-            case "audioChannels" -> config.setAudioChannels(text);
             default -> {
                 return false;
             }

@@ -35,7 +35,6 @@ module org.dpsoftware {
     opens org.dpsoftware.managers.dto.mqttdiscovery to com.fasterxml.jackson.databind;
 
     exports org.dpsoftware;
-    exports org.dpsoftware.audio;
     exports org.dpsoftware.config;
     exports org.dpsoftware.grabber;
     exports org.dpsoftware.gui;
@@ -52,7 +51,6 @@ module org.dpsoftware {
     exports org.dpsoftware.network.web;
     exports org.dpsoftware.gui.tc;
 
-    opens org.dpsoftware.audio to javafx.fxml, javafx.web;
     opens org.dpsoftware.grabber to javafx.fxml, javafx.web;
     exports org.dpsoftware.gui.trayicon;
     opens org.dpsoftware.gui.trayicon to javafx.fxml, javafx.web;

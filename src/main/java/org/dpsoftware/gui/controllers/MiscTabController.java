@@ -77,12 +77,6 @@ public class MiscTabController {
     @FXML
     public ComboBox<String> effect;
     @FXML
-    public Slider audioGain;
-    @FXML
-    public ComboBox<String> audioChannels;
-    @FXML
-    public ComboBox<String> audioDevice;
-    @FXML
     public Slider whiteTemp;
     @FXML
     public Spinner<LocalTime> nightModeFrom;
@@ -135,21 +129,11 @@ public class MiscTabController {
         }
         if (MainSingleton.getInstance().config != null) {
             Enums.Effect effectInUse = LocalizedEnum.fromBaseStr(Enums.Effect.class, MainSingleton.getInstance().config.getEffect());
-            CommonUtility.delaySeconds(() -> initAudioComboWhenNeeded(effectInUse), 3);
             eyeCareBtn.setDisable(false);
         } else {
             eyeCareBtn.setDisable(true);
         }
         manageFramerate();
-    }
-
-    /**
-     * Init audio combo
-     */
-    private void initAudioCombo() {
-        MiscTabOptions.audioDeviceNames().stream()
-                .filter(name -> !audioDevice.getItems().contains(name))
-                .forEach(audioDevice.getItems()::add);
     }
 
     /**
@@ -219,9 +203,6 @@ public class MiscTabController {
         for (Enums.Effect ef : Enums.Effect.values()) {
             effect.getItems().add(ef.getI18n());
         }
-        for (Enums.AudioChannels audioChan : Enums.AudioChannels.values()) {
-            audioChannels.getItems().add(audioChan.getI18n());
-        }
         for (Enums.ColorMode colorModeVal : Enums.ColorMode.values()) {
             colorMode.getItems().add(colorModeVal.getI18n());
         }
@@ -241,15 +222,6 @@ public class MiscTabController {
         smoothing.setValue(LocalizedEnum.fromBaseStr(Enums.Smoothing.class, Constants.DEFAULT_SMOOTHING).getI18n());
         toggleLed.setSelected(true);
         brightness.setValue(255);
-        audioGain.setVisible(false);
-        audioDevice.setVisible(false);
-        audioChannels.setVisible(false);
-        audioChannels.setValue(Enums.AudioChannels.AUDIO_CHANNEL_2.getI18n());
-        if (NativeExecutor.isWindows()) {
-            audioDevice.setValue(Enums.Audio.DEFAULT_AUDIO_OUTPUT_WASAPI.getI18n());
-        } else {
-            audioDevice.setValue(Enums.Audio.DEFAULT_AUDIO_OUTPUT_NATIVE.getI18n());
-        }
         WidgetFactory widgetFactory = new WidgetFactory();
         nightModeFrom.setValueFactory(widgetFactory.timeSpinnerValueFactory(LocalTime.now().withHour(22).withMinute(0).truncatedTo(ChronoUnit.MINUTES)));
         nightModeTo.setValueFactory(widgetFactory.timeSpinnerValueFactory(LocalTime.now().withHour(8).withMinute(0).truncatedTo(ChronoUnit.MINUTES)));
@@ -308,16 +280,6 @@ public class MiscTabController {
         colorPicker.setValue(Color.rgb(Integer.parseInt(color[0]), Integer.parseInt(color[1]), Integer.parseInt(color[2]), Double.parseDouble(color[3]) / 255));
         brightness.setValue((Double.parseDouble(color[3]) / 255) * 100);
         whiteTemp.setValue(MainSingleton.getInstance().config.getWhiteTemperature() * 100);
-        audioGain.setValue(MainSingleton.getInstance().config.getAudioLoopbackGain());
-        audioChannels.setValue(LocalizedEnum.fromBaseStr(Enums.AudioChannels.class, MainSingleton.getInstance().config.getAudioChannels()).getI18n());
-        var audioDeviceFromStore = LocalizedEnum.fromBaseStr(Enums.Audio.class, MainSingleton.getInstance().config.getAudioDevice());
-        String audioDeviceToDisplay;
-        if (audioDeviceFromStore != null) {
-            audioDeviceToDisplay = audioDeviceFromStore.getI18n();
-        } else {
-            audioDeviceToDisplay = MainSingleton.getInstance().config.getAudioDevice();
-        }
-        audioDevice.setValue(audioDeviceToDisplay);
         if (!Constants.OFF.equals(MainSingleton.getInstance().config.getEffect())) {
             effect.setValue(LocalizedEnum.fromBaseStr(Enums.Effect.class, MainSingleton.getInstance().config.getEffect()).getI18n());
         } else {
@@ -353,27 +315,12 @@ public class MiscTabController {
      * Setup the context menu based on the selected effect
      */
     public void setContextMenu() {
-        if (MiscTabOptions.isAudioEffect(MainSingleton.getInstance().config.getEffect())) {
-            colorPicker.setVisible(false);
-            contextChooseColorChooseLoopback.setText(CommonUtility.getWord(LabelKey.CONTEXT_MENU_AUDIO_DEVICE));
-            gamma.setVisible(false);
-            enableAutomaticGamma.setVisible(false);
-            contextGammaGain.setText(CommonUtility.getWord(LabelKey.CONTEXT_MENU_AUDIO_GAIN));
-            audioGain.setVisible(true);
-            audioDevice.setVisible(true);
-            audioChannels.setVisible(true);
-            colorMode.setVisible(false);
-        } else {
-            colorPicker.setVisible(true);
-            contextChooseColorChooseLoopback.setText(CommonUtility.getWord(LabelKey.CONTEXT_MENU_COLOR));
-            gamma.setVisible(true);
-            enableAutomaticGamma.setVisible(true);
-            contextGammaGain.setText(CommonUtility.getWord(LabelKey.CONTEXT_MENU_GAMMA));
-            audioGain.setVisible(false);
-            audioDevice.setVisible(false);
-            audioChannels.setVisible(false);
-            colorMode.setVisible(true);
-        }
+        colorPicker.setVisible(true);
+        contextChooseColorChooseLoopback.setText(CommonUtility.getWord(LabelKey.CONTEXT_MENU_COLOR));
+        gamma.setVisible(true);
+        enableAutomaticGamma.setVisible(true);
+        contextGammaGain.setText(CommonUtility.getWord(LabelKey.CONTEXT_MENU_GAMMA));
+        colorMode.setVisible(true);
     }
 
     /**
@@ -385,11 +332,6 @@ public class MiscTabController {
         initColorListeners(currentConfig);
         initBrightnessGammaListeners(currentConfig);
         initWhiteTempListeners(currentConfig);
-        audioGain.valueProperty().addListener((_, _, newVal) -> {
-            DecimalFormat df = new DecimalFormat(Constants.NUMBER_FORMAT);
-            float selectedGain = Float.parseFloat(df.format(newVal).replace(",", "."));
-            MainSingleton.getInstance().config.setAudioLoopbackGain(selectedGain);
-        });
         initNightModeListeners();
         initColorModeListeners(currentConfig);
         initProfilesListener();
@@ -502,10 +444,6 @@ public class MiscTabController {
             newVal = LocalizedEnum.fromStr(Enums.Effect.class, newVal).getBaseI18n();
             if (MainSingleton.getInstance().config != null) {
                 if (!oldVal.equals(newVal)) {
-                    if (audioDevice.getItems().isEmpty()) {
-                        Enums.Effect effectInUse = LocalizedEnum.fromBaseStr(Enums.Effect.class, newVal);
-                        initAudioComboWhenNeeded(effectInUse);
-                    }
                     MainSingleton.getInstance().guiManager.stopCapturingThreads(MainSingleton.getInstance().RUNNING);
                     String finalNewVal = newVal;
                     CommonUtility.delayMilliseconds(() -> {
@@ -519,22 +457,6 @@ public class MiscTabController {
                 setContextMenu();
             }
         });
-        audioDevice.valueProperty().addListener((_, _, newVal) -> {
-            MainSingleton.getInstance().config.setAudioDevice(newVal);
-            PipelineManager.restartCapture(() -> log.info("Restarting capture due to audio device change"));
-        });
-    }
-
-    /**
-     * Init audio combo when needed
-     */
-    private void initAudioComboWhenNeeded(Enums.Effect effectInUse) {
-        if (MainSingleton.getInstance().config != null) {
-            if (effectInUse == Enums.Effect.MUSIC_MODE_RAINBOW || effectInUse == Enums.Effect.MUSIC_MODE_VU_METER
-                    || effectInUse == Enums.Effect.MUSIC_MODE_VU_METER_DUAL || effectInUse == Enums.Effect.MUSIC_MODE_BRIGHT) {
-                initAudioCombo();
-            }
-        }
     }
 
     /**
@@ -737,16 +659,6 @@ public class MiscTabController {
         config.setNightModeBrightness(nightModeBrightness.getValue());
         config.setBrightness(MiscTabOptions.storedBrightness(brightness.getValue()));
         config.setWhiteTemperature(MiscTabOptions.storedWhiteTemperature(whiteTemp.getValue()));
-        config.setAudioChannels(LocalizedEnum.fromStr(Enums.AudioChannels.class, audioChannels.getValue()).getBaseI18n());
-        config.setAudioLoopbackGain((float) audioGain.getValue());
-        var audioDeviceFromConfig = LocalizedEnum.fromStr(Enums.Audio.class, audioDevice.getValue());
-        String audioDeviceToStore;
-        if (audioDeviceFromConfig != null) {
-            audioDeviceToStore = audioDeviceFromConfig.getBaseI18n();
-        } else {
-            audioDeviceToStore = audioDevice.getValue();
-        }
-        config.setAudioDevice(audioDeviceToStore);
         config.setEffect(LocalizedEnum.fromStr(Enums.Effect.class, effect.getValue()).getBaseI18n());
         config.setColorChooser(MiscTabOptions.colorChooser((int) (colorPicker.getValue().getRed() * 255),
                 (int) (colorPicker.getValue().getGreen() * 255), (int) (colorPicker.getValue().getBlue() * 255),
@@ -974,9 +886,6 @@ public class MiscTabController {
         GuiManager.createTooltip(LabelKey.TOOLTIP_FRAMERATE, framerate);
         GuiManager.createTooltip(LabelKey.TOOLTIP_SMOOTHING, smoothing);
         GuiManager.createTooltip(LabelKey.TOOLTIP_BRIGHTNESS, brightness);
-        GuiManager.createTooltip(LabelKey.TOOLTIP_AUDIO_DEVICE, audioDevice);
-        GuiManager.createTooltip(LabelKey.TOOLTIP_AUDIO_CHANNELS, audioChannels);
-        GuiManager.createTooltip(LabelKey.TOOLTIP_AUDIO_GAIN, audioGain);
         GuiManager.createTooltip(LabelKey.TOOLTIP_EFFECT, effect);
         GuiManager.createTooltip(LabelKey.TOOLTIP_COLORS, colorPicker);
         GuiManager.createTooltip(LabelKey.TOOLTIP_NIGHT_MODE_FROM, nightModeFrom);

@@ -28,7 +28,6 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.dpsoftware.LEDCoordinate;
 import org.dpsoftware.MainSingleton;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.*;
 import org.dpsoftware.gui.GuiSingleton;
 import org.dpsoftware.lut.CubeLutToneMap;
@@ -233,8 +232,7 @@ public class GStreamerGrabber {
      */
     private static boolean canOutputCapturedColors() {
         MainSingleton main = MainSingleton.getInstance();
-        return !main.exitTriggered && (!AudioSingleton.getInstance().RUNNING_AUDIO
-                || Enums.Effect.MUSIC_MODE_BRIGHT.equals(LocalizedEnum.fromBaseStr(Enums.Effect.class, main.getConfig().getEffect())));
+        return !main.exitTriggered;
     }
 
     /**

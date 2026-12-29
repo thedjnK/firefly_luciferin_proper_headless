@@ -31,7 +31,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.dpsoftware.LEDCoordinate;
 import org.dpsoftware.MainSingleton;
 import org.dpsoftware.NativeExecutor;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.Constants;
 import org.dpsoftware.config.Enums;
 import org.dpsoftware.grabber.GStreamerGrabber;
@@ -98,7 +97,7 @@ public class SerialManager {
         // Byte is limited to 255, use byte splitting via byte shifting
         int ledsCountHi = (totalLeds >> 8) & 0xFF;             // Byte high
         int ledsCountLo = totalLeds & 0xFF;                    // Byte low
-        int brightnessToSend = (AudioSingleton.getInstance().AUDIO_BRIGHTNESS == 255 ? CommonUtility.getNightBrightness() : AudioSingleton.getInstance().AUDIO_BRIGHTNESS) & 0xff;
+        int brightnessToSend = CommonUtility.getNightBrightness() & 0xff;
         int gpioToSend = (MainSingleton.getInstance().gpio) & 0xff;
         int whiteTempToSend = (MainSingleton.getInstance().config.getWhiteTemperature()) & 0xff;
         int fireflyEffectToSend = (MainSingleton.getInstance().fireflyEffect) & 0xff;

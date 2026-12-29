@@ -26,7 +26,6 @@ import com.sun.jna.platform.win32.WinReg;
 import jdk.incubator.vector.IntVector;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.dpsoftware.audio.AudioSingleton;
 import org.dpsoftware.config.*;
 import org.dpsoftware.gui.LabelKey;
 import org.dpsoftware.gui.GuiSingleton;
@@ -632,7 +631,6 @@ public final class NativeExecutor {
             log.info(Constants.CLEAN_EXIT);
             NetworkSingleton.getInstance().udpBroadcastReceiverRunning = false;
             exitOtherInstances();
-            AudioSingleton.getInstance().RUNNING_AUDIO = false;
         } catch (RuntimeException e) {
             log.error("Error during shutdown", e);
         } finally {

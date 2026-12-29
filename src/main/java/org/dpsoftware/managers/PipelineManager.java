@@ -29,7 +29,6 @@ import org.dpsoftware.FireflyLuciferin;
 import org.dpsoftware.LEDCoordinate;
 import org.dpsoftware.MainSingleton;
 import org.dpsoftware.NativeExecutor;
-import org.dpsoftware.audio.*;
 import org.dpsoftware.config.*;
 import org.dpsoftware.grabber.DbusScreenCast;
 import org.dpsoftware.grabber.GStreamerGrabber;
@@ -491,65 +490,7 @@ public class PipelineManager {
         }
         ManagerSingleton.getInstance().pipelineStarting = true;
         ManagerSingleton.getInstance().pipelineStopping = false;
-        if (CommonUtility.isSingleDeviceMainInstance() || !CommonUtility.isSingleDeviceMultiScreen()) {
-            initAudioCapture();
-        }
-        if ((ManagerSingleton.getInstance().client != null) || MainSingleton.getInstance().config.isFullFirmware()) {
-            startWiFiMqttManagedPipeline();
-        } else {
-            startSerialManagedPipeline();
-        }
-    }
-
-    /**
-     * Initialize audio loopback, software or native based on the OS availability
-     */
-    void initAudioCapture() {
-        AudioUtility audioLoopback;
-        audioLoopback = new AudioLoopbackNative();
-        Enums.Effect effectInUse = LocalizedEnum.fromBaseStr(Enums.Effect.class, MainSingleton.getInstance().config.getEffect());
-        Enums.Effect lastEffectInUseFromConfig = LocalizedEnum.fromBaseStr(Enums.Effect.class, ManagerSingleton.getInstance().lastEffectInUse);
-        boolean startAudioCapture = isStartAudioCapture(effectInUse, lastEffectInUseFromConfig);
-        if (startAudioCapture) {
-            Map<String, AudioDevice> loopbackDevices = audioLoopback.getLoopbackDevices();
-            // if there is no native audio loopback (example stereo mix), fallback to software audio loopback using WASAPI
-            if (loopbackDevices != null && !loopbackDevices.isEmpty()
-                    && MainSingleton.getInstance().config.getAudioDevice().equals(Enums.Audio.DEFAULT_AUDIO_OUTPUT_NATIVE.getBaseI18n())) {
-                log.info("Starting native audio loopback.");
-                audioLoopback.startVolumeLevelMeter();
-            } else {
-                audioLoopback = new AudioLoopbackSoftware();
-                loopbackDevices = audioLoopback.getLoopbackDevices();
-                if (loopbackDevices != null && !loopbackDevices.isEmpty()) {
-                    log.info("Starting software audio loopback.");
-                    audioLoopback.startVolumeLevelMeter();
-                }
-            }
-        } else {
-            audioLoopback.stopVolumeLevelMeter();
-        }
-    }
-
-    /**
-     * Check is audio capturing is needed
-     *
-     * @param effectInUse               name of the effect to use
-     * @param lastEffectInUseFromConfig previous effect in use
-     * @return true if audio capture is needed
-     */
-    private boolean isStartAudioCapture(Enums.Effect effectInUse, Enums.Effect lastEffectInUseFromConfig) {
-        boolean startAudioCapture = false;
-        switch (effectInUse) {
-            case MUSIC_MODE_VU_METER, MUSIC_MODE_VU_METER_DUAL, MUSIC_MODE_BRIGHT, MUSIC_MODE_RAINBOW ->
-                    startAudioCapture = true;
-        }
-        if (lastEffectInUseFromConfig != null) {
-            switch (lastEffectInUseFromConfig) {
-                case MUSIC_MODE_VU_METER, MUSIC_MODE_VU_METER_DUAL, MUSIC_MODE_BRIGHT, MUSIC_MODE_RAINBOW ->
-                        startAudioCapture = true;
-            }
-        }
-        return startAudioCapture;
+        startSerialManagedPipeline();
     }
 
     /**
@@ -699,8 +640,6 @@ public class PipelineManager {
         if (scheduledExecutorService != null && !scheduledExecutorService.isShutdown()) {
             scheduledExecutorService.shutdown();
         }
-        AudioLoopback audioLoopback = new AudioLoopback();
-        audioLoopback.stopVolumeLevelMeter();
         MainSingleton.getInstance().guiManager.trayIconManager.setTrayIconImage(Enums.PlayerStatus.STOP);
         if (GrabberSingleton.getInstance().pipe != null
                 && Configuration.CaptureMethod.valueOf(MainSingleton.getInstance().config.getCaptureMethod()).isGStreamer()) {
@@ -714,13 +653,11 @@ public class PipelineManager {
         MainSingleton.getInstance().FPS_CONSUMER = 0;
         MainSingleton.getInstance().FPS_PRODUCER = 0;
         MainSingleton.getInstance().RUNNING = false;
-        AudioSingleton.getInstance().RUNNING_AUDIO = false;
         Enums.Effect effectInUse = LocalizedEnum.fromBaseStr(Enums.Effect.class, MainSingleton.getInstance().config.getEffect());
         switch (effectInUse) {
             case BIAS_LIGHT, MUSIC_MODE_VU_METER, MUSIC_MODE_VU_METER_DUAL, MUSIC_MODE_BRIGHT, MUSIC_MODE_RAINBOW ->
                     ManagerSingleton.getInstance().lastEffectInUse = MainSingleton.getInstance().config.getEffect();
         }
-        AudioSingleton.getInstance().AUDIO_BRIGHTNESS = 255;
         MainSingleton.getInstance().config.setEffect(Enums.Effect.SOLID.getBaseI18n());
     }
 

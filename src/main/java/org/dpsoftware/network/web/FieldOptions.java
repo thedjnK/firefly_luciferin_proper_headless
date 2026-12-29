@@ -108,19 +108,10 @@ public record FieldOptions(List<Option> options, String type) {
         options.put("improvEthernetBoard", new FieldOptions(Arrays.stream(Enums.EthernetBoards.values())
                 .map(board -> new Option(board.getValue(), board.getValue())).toList(), "string"));
         options.put(WebFieldNames.EFFECT, effectOptions());
-        options.put("miscAudioEffects", new FieldOptions(Arrays.stream(Enums.Effect.values())
-                .filter(effect -> MiscTabOptions.isAudioEffect(effect.getBaseI18n()))
-                .map(effect -> new Option(effect.getBaseI18n(), effect.getI18n())).toList(), "string"));
         options.put(WebFieldNames.COLOR_MODE, new FieldOptions(Arrays.stream(Enums.ColorMode.values())
                 .map(c -> new FieldOptions.Option(String.valueOf(c.ordinal() + 1), c.getI18n())).toList(), "number"));
         options.put(WebFieldNames.GAMMA, new FieldOptions(MiscTabOptions.gammaValues().stream()
                 .map(value -> new Option(value, value)).toList(), "number"));
-        options.put("audioChannels", localized(Enums.AudioChannels.class));
-        options.put("audioDevice", new FieldOptions(MiscTabOptions.webAudioDeviceNames().stream()
-                .map(name -> {
-                    Enums.Audio known = LocalizedEnum.fromStr(Enums.Audio.class, name);
-                    return new Option(known == null ? name : known.getBaseI18n(), name);
-                }).toList(), "string"));
         options.put(WebFieldNames.GAMMA_LEVEL, new FieldOptions(GammaOptions.levels().stream()
                 .map(level -> new Option(level.getBaseI18n(), level.getI18n())).toList(), "string"));
         options.put(WebFieldNames.NIGHT_LIGHT, localized(Enums.NightLight.class));
@@ -321,9 +312,6 @@ public record FieldOptions(List<Option> options, String type) {
         labels.put("improvBaudrate", CommonUtility.getWord("fxml.improv.baudrate"));
         labels.put("improvAction", CommonUtility.getWord("fxml.mqtttab.provision.device"));
         labels.put(WebFieldNames.EFFECT, CommonUtility.getWord("web.misc.effect"));
-        labels.put("audioDevice", CommonUtility.getWord("context.menu.audio.device"));
-        labels.put("audioChannels", CommonUtility.getWord("web.misc.audioChannels"));
-        labels.put("audioLoopbackGain", CommonUtility.getWord("context.menu.audio.gain"));
         labels.put("profilesControl", CommonUtility.getWord("fxml.misctab.profiles"));
         labels.put(WebFieldNames.COLOR_MODE, CommonUtility.getWord("fxml.devicestab.colormode"));
         labels.put(WebFieldNames.GAMMA, CommonUtility.getWord("fxml.misctab.gamma"));
