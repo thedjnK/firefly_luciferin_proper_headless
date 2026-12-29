@@ -108,7 +108,7 @@ public class GrabberManager {
         }
         captureTask = captureExecutor.scheduleAtFixedRate(() -> runCaptureTask(() ->
                         checkCapturePipeline(main, failures, pipelineRetry, missingSource, missingSourceTicks)),
-                1, 500, TimeUnit.MILLISECONDS);
+                1, 200, TimeUnit.MILLISECONDS);
     }
 
     /**

@@ -305,10 +305,11 @@ public class SerialManager {
         main.serialConnected = true;
         main.communicationError = false;
         main.output = serial.getOutputStream();
-        listenSerialEvents(serial, request, pending);
+//        listenSerialEvents(serial, request, pending);
         if (main.guiManager != null) {
             main.guiManager.trayIconManager.resetTray();
         }
+        main.guiManager.pipelineManager.startCapturePipeline();
     }
 
     /**
@@ -414,6 +415,7 @@ public class SerialManager {
                 closeSerialPort();
                 SerialPort[] ports = SerialPort.getCommPorts();
                 String selectedPort = portName.isEmpty() ? main.config.getOutputDevice() : portName;
+                baudRate = baudRate.isEmpty() ? main.config.getBaudRate() : baudRate;
                 boolean auto = portName.isEmpty() && Constants.SERIAL_PORT_AUTO.equals(selectedPort);
                 SerialPort serial = auto && ports.length > 0 ? ports[0] : Arrays.stream(ports)
                         .filter(port -> port.getSystemPortName().equals(selectedPort)).findFirst().orElse(null);
@@ -432,7 +434,7 @@ public class SerialManager {
                             return;
                         }
 //test
-                        main.guiManager.pipelineManager.startCapturePipeline();
+//                        main.guiManager.pipelineManager.startCapturePipeline();
                     }
                 }
             } catch (RuntimeException e) {

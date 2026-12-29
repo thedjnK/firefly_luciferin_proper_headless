@@ -269,52 +269,6 @@ public class GStreamerGrabber {
     }
 
     /**
-     * Write intBuffer (image) to file
-     *
-     * @param width     captured image width (includes rescaling)
-     * @param height    captured image height (includes rescaling)
-     * @param rgbBuffer rgb int buffer
-     */
-    private void intBufferRgbToImage(int width, int height, ByteBuffer rgbBuffer) {
-        long now = System.currentTimeMillis();
-        if (now - lastCaptureTime >= 500) {
-            lastCaptureTime = now;
-            int widthPlusStride = ImageProcessor.getWidthPlusStride(width, height, rgbBuffer.asIntBuffer());
-            int bytesPerRow = widthPlusStride * 4;
-            int stridePixels = widthPlusStride - width;
-            BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            int[] rgbArray = new int[width * height];
-            rgbBuffer.order(java.nio.ByteOrder.nativeOrder());
-            int bufferLimit = rgbBuffer.limit();
-            int pixelIndex = 0;
-            CubeLutToneMap.ToneMapper mapper = CubeLutToneMap.snapshot();
-            float[] mappedColor = new float[3];
-            for (int y = 0; y < height; y++) {
-                int rowStart = Math.min(y * bytesPerRow, bufferLimit - width * 4);
-                for (int x = 0; x < width; x++) {
-                    int offset = rowStart + x * 4;
-                    int b = rgbBuffer.get(offset) & 0xFF;
-                    int g = rgbBuffer.get(offset + 1) & 0xFF;
-                    int r = rgbBuffer.get(offset + 2) & 0xFF;
-                    // HDR to SDR tone mapping via 3D LUT
-                    mapper.lookup(r, g, b, mappedColor);
-                    rgbArray[pixelIndex++] = (0xFF << 24) | (Math.round(mappedColor[0]) << 16)
-                            | (Math.round(mappedColor[1]) << 8) | Math.round(mappedColor[2]);
-                }
-                // skip padding bytes (stride)
-                rgbBuffer.position(Math.min(rowStart + width * 4 + stridePixels * 4, bufferLimit));
-            }
-            img.setRGB(0, 0, width, height, rgbArray, 0, width);
-            try {
-                ImageIO.write(img, Constants.GSTREAMER_SCREENSHOT_EXTENSION,
-                        new File(InstanceConfigurer.getConfigPath() + File.separator + Constants.GSTREAMER_SCREENSHOT));
-            } catch (IOException e) {
-                log.error(e.getMessage());
-            }
-        }
-    }
-
-    /**
      * Listener callback triggered every captured frame
      */
     private class AppSinkListener implements AppSink.NEW_SAMPLE {
@@ -323,7 +277,6 @@ public class GStreamerGrabber {
          * Dispatches SIMD processing for a single LED zone, handling both the benchmark timing path
          * and the post benchmark selected strategy path.
          *
-         * @param isBenchmarkingActive whether the SIMD strategy benchmark is currently running
          * @param height               the height of the captured image
          * @param widthPlusStride      the effective width of the image, including padding (stride)
          * @param memorySegment        the memory segment containing the image data
@@ -336,32 +289,12 @@ public class GStreamerGrabber {
          * @param rgbTotals            reusable array to store the result: [0]=red sum, [1]=green sum, [2]=blue sum, [3]=pixel count
          * @param byteOrder            cached byte order to use for vector loads
          */
-        private static void dispatchSimdStrategy(boolean isBenchmarkingActive, int height, int widthPlusStride,
+        private static void dispatchSimdStrategy(int height, int widthPlusStride,
                                                  MemorySegment memorySegment, jdk.incubator.vector.VectorSpecies<Integer> species,
                                                  int vectorLength, int xCoordinate, int yCoordinate,
                                                  int pixelInUseX, int pixelInUseY, int[] rgbTotals, ByteOrder byteOrder) {
-            if (isBenchmarkingActive) {
-                long currentMillis = System.currentTimeMillis();
-                if (currentMillis >= SimdBenchmark.simdBenchStartTimeDv && currentMillis < SimdBenchmark.simdBenchStartTimeFv) {
-                    long start = System.nanoTime();
-                    processLedWithDoubleVectorSimd(height, widthPlusStride, memorySegment, species,
-                            xCoordinate, yCoordinate, pixelInUseX, pixelInUseY, rgbTotals, byteOrder);
-                    SimdBenchmark.simdStrategyDoubleVectorBenchNanos += (System.nanoTime() - start);
-                    SimdBenchmark.totalBenchmarkedFramesDoubleVector++;
-                } else if (currentMillis >= SimdBenchmark.simdBenchStartTimeFv) {
-                    long start = System.nanoTime();
-                    processLedWithFullVectorSimd(height, widthPlusStride, memorySegment, species, vectorLength,
-                            xCoordinate, yCoordinate, pixelInUseX, pixelInUseY, rgbTotals, byteOrder);
-                    SimdBenchmark.simdStrategyFullVectorBenchNanos += (System.nanoTime() - start);
-                    SimdBenchmark.totalBenchmarkedFramesFullVector++;
-                } else {
-                    processLedWithSelectedSimdStrategy(height, widthPlusStride, memorySegment, species, vectorLength,
-                            xCoordinate, yCoordinate, pixelInUseX, pixelInUseY, rgbTotals, byteOrder);
-                }
-            } else {
-                processLedWithSelectedSimdStrategy(height, widthPlusStride, memorySegment, species, vectorLength,
-                        xCoordinate, yCoordinate, pixelInUseX, pixelInUseY, rgbTotals, byteOrder);
-            }
+            processLedWithSelectedSimdStrategy(height, widthPlusStride, memorySegment, species, vectorLength,
+                    xCoordinate, yCoordinate, pixelInUseX, pixelInUseY, rgbTotals, byteOrder);
         }
 
         /**
@@ -526,27 +459,12 @@ public class GStreamerGrabber {
             CubeLutToneMap.ToneMapper mapper = CubeLutToneMap.snapshot();
             float[] lutOutput = reusableLutOutput;
             MainSingleton main = MainSingleton.getInstance();
-            if (log.isDebugEnabled() || main.isCpuLatencyBenchRunning()) {
-                SimdBenchmark.startSimdTime = System.nanoTime();
-            }
             int widthPlusStride = ImageProcessor.getWidthPlusStride(width, height, rgbBuffer);
 
             jdk.incubator.vector.VectorSpecies<Integer> SPECIES = main.SPECIES;
             MemorySegment memorySegment = (SPECIES != null) ? MemorySegment.ofBuffer(rgbBuffer) : null;
             int vectorLength = (SPECIES != null) ? SPECIES.length() : 0;
             ByteOrder byteOrder = ByteOrder.nativeOrder();
-
-            boolean isBenchmarkingActive = (SPECIES != null && vectorLength > 0 && SimdBenchmark.selectedSimdStrategy == null);
-            if (isBenchmarkingActive) {
-                synchronized (SimdBenchmark.SIMD_STRATEGY_BENCH_LOCK) {
-                    if (SimdBenchmark.simdBenchEndTime == -1) {
-                        SimdBenchmark.simdBenchEndTime = System.currentTimeMillis() + (Constants.SIMD_BENCHMARK_DURATION_MS * 2);
-                        SimdBenchmark.simdBenchStartTimeDv = System.currentTimeMillis() + Constants.SIMD_BENCHMARK_DURATION_MS;
-                        SimdBenchmark.simdBenchStartTimeFv = System.currentTimeMillis() + Constants.SIMD_BENCHMARK_DURATION_MS + (Constants.SIMD_BENCHMARK_DURATION_MS / 2);
-                        log.debug("SIMD processing strategy: ({})", SimdBenchmark.describeSimdStrategySelection());
-                    }
-                }
-            }
 
             ledMatrix.forEach((key, value) -> {
                 int r = 0, g = 0, b = 0;
@@ -557,11 +475,8 @@ public class GStreamerGrabber {
                 int pixelInUseY = value.getHeight() / main.getConfig().getResamplingFactor();
 
                 if (SPECIES != null && vectorLength > 0) {
-                    if (log.isDebugEnabled() || main.isCpuLatencyBenchRunning()) {
-                        SimdBenchmark.usingSimd = true;
-                    }
                     if (!value.isGroupedLed()) {
-                        dispatchSimdStrategy(isBenchmarkingActive, height, widthPlusStride, memorySegment,
+                        dispatchSimdStrategy(height, widthPlusStride, memorySegment,
                                 SPECIES, vectorLength, xCoordinate, yCoordinate, pixelInUseX, pixelInUseY,
                                 rgbTotals, byteOrder);
                         r = rgbTotals[0];
@@ -574,9 +489,6 @@ public class GStreamerGrabber {
                     }
                 } else {
                     // Fallback NO SIMD
-                    if (log.isDebugEnabled() || main.isCpuLatencyBenchRunning()) {
-                        SimdBenchmark.usingSimd = false;
-                    }
                     if (!value.isGroupedLed()) {
                         for (int y = 0; y < pixelInUseY; y++) {
                             for (int x = 0; x < pixelInUseX; x++) {
@@ -595,11 +507,7 @@ public class GStreamerGrabber {
                         leds[key - 1] = leds[key - 2];
                     }
                 }
-                if (log.isTraceEnabled() || main.isCpuLatencyBenchRunning()) {
-                    if (key == 1) SimdBenchmark.benchSimd(pickNumber);
-                }
             });
-            SimdBenchmark.evaluateSimdPerformance(isBenchmarkingActive);
             return leds;
         }
 
@@ -621,22 +529,11 @@ public class GStreamerGrabber {
             try {
                 GuiSingleton gui = GuiSingleton.getInstance();
                 var previewCanvas = gui.testCanvas;
-                if (gui.isShowLiveCapture() && previewCanvas != null && previewCanvas.isCaptureWindowVisible()) {
-                    copyRealtimeBufferForLivePreview(rawBuffer);
-                }
-                // Forward the raw frame to the WebRTC streamer only when a live preview session is active.
-                WebRtcStreamer streamer = webRtcStreamer;
-                if (streamer != null) {
-                    streamer.pushFrame(rawBuffer, width, height);
-                }
                 if (main.getConfig().isAutoDetectBlackBars()) {
                     if (GrabberSingleton.getInstance().CHECK_ASPECT_RATIO) {
                         GrabberSingleton.getInstance().CHECK_ASPECT_RATIO = false;
                         ImageProcessor.autodetectBlackBars(width, height, rgbBuffer);
                     }
-                }
-                if (log.isTraceEnabled() || (GuiSingleton.getInstance().isShowLiveCapture() && imageLivePreviewFallback)) {
-                    intBufferRgbToImage(width, height, rawBuffer);
                 }
                 // Process zones and calculate avg colors
                 ColorFloat[] leds = processBufferUsingCpu(width, height, rgbBuffer);
@@ -657,33 +554,6 @@ public class GStreamerGrabber {
             } finally {
                 bufferLock.unlock();
             }
-        }
-
-        /**
-         * Copies the given raw video frame buffer and prepares a stable snapshot for use in rendering or testing.
-         * This method creates an immutable copy of the RGB frame buffer, ensuring that it can be safely shared
-         * across threads without encountering partial updates or inconsistencies.
-         *
-         * @param rawBuffer The raw {@code ByteBuffer} containing the current RGB video frame data, which is copied
-         *                  to create a stable snapshot. The {@code rawBuffer} is expected to be in a rewindable state.
-         */
-        private void copyRealtimeBufferForLivePreview(ByteBuffer rawBuffer) {
-            // The RGB snapshot is only consumed by the TestCanvas background when showCapturedImage is true
-            rawBuffer.rewind();
-            ByteBuffer bufferCopy = rawBuffer.slice();
-            bufferCopy.rewind();
-            int remaining = bufferCopy.remaining();
-            byte[] frameBytes = new byte[remaining];
-            bufferCopy.get(frameBytes);
-            bufferCopy.rewind();
-            // Publish the new frame and a frozen snapshot atomically.
-            ByteBuffer snapshot = ByteBuffer.wrap(frameBytes);
-            lastRgbBuffer = snapshot;
-            lastRgbBufferSnapshot = snapshot;
-            // This removes the "two grabbers" race after pipeline restarts.
-            GrabberSingleton.getInstance().latestRgbBuffer = snapshot;
-            GrabberSingleton.getInstance().latestRgbBufferSnapshot = snapshot;
-            GrabberSingleton.getInstance().lastPublisherHash = System.identityHashCode(this);
         }
 
         /**
