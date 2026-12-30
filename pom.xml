@@ -37,7 +37,6 @@
         <paho.version>1.2.5</paho.version>
         <logback.version>1.6.8</logback.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <xtaudio.version>2.0</xtaudio.version>
         <dbus.java.version>5.2.2</dbus.java.version>
         <dbus.java.version>5.2.2</dbus.java.version>
         <tyrus.version>2.2.2</tyrus.version>
@@ -227,12 +226,6 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.github.sjoerdvankreel</groupId>
-            <artifactId>xt.audio</artifactId>
-            <version>${xtaudio.version}</version>
         </dependency>
 
         <dependency>
