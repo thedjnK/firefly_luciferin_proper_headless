@@ -91,59 +91,20 @@ public class SerialManager {
      * @param baudRateToSend firmware baud rate code, or zero to keep the current rate
      * @return position of the last byte written
      */
-    private static int computeChecksumAndData(byte[] ledsArray, int j, int baudRateToSend) {
-        // Checksunm params
+    private static int computeChecksumAndData(byte[] ledsArray, int j) {
         int totalLeds = MainSingleton.getInstance().ledNumber; // Real numbers of LEDs
         // Byte is limited to 255, use byte splitting via byte shifting
         int ledsCountHi = (totalLeds >> 8) & 0xFF;             // Byte high
-        int ledsCountLo = totalLeds & 0xFF;                    // Byte low
-        int brightnessToSend = CommonUtility.getNightBrightness() & 0xff;
-        int gpioToSend = (MainSingleton.getInstance().gpio) & 0xff;
-        int whiteTempToSend = (MainSingleton.getInstance().config.getWhiteTemperature()) & 0xff;
-        int fireflyEffectToSend = (MainSingleton.getInstance().fireflyEffect) & 0xff;
-        int enableLdr = (MainSingleton.getInstance().config.isEnableLDR() ? 1 : 2) & 0xff;
-        int ldrTurnOff = (MainSingleton.getInstance().config.isLdrTurnOff() ? 1 : 2) & 0xff;
-        int ldrInterval = (MainSingleton.getInstance().config.getLdrInterval()) & 0xff;
-        int ldrMin = (MainSingleton.getInstance().config.getLdrMin()) & 0xff;
-        int ldrActionToUse = (MainSingleton.getInstance().ldrAction) & 0xff;
-        int colorModeToSend = (MainSingleton.getInstance().config.getColorMode()) & 0xff;
-        int colorOrderToSend = (MainSingleton.getInstance().colorOrder) & 0xff;
-        int relayPinToSend = (MainSingleton.getInstance().relayPin >= 0 ? MainSingleton.getInstance().relayPin + 10 : 0) & 0xff;
-        int relayInvToSend = (MainSingleton.getInstance().relayInv ? 11 : 10) & 0xff;
-        int sbPinToSend = (MainSingleton.getInstance().sbPin >= 0 ? MainSingleton.getInstance().sbPin + 10 : 0) & 0xff;
-        int ldrPinToSend = (MainSingleton.getInstance().ldrPin >= 0 ? MainSingleton.getInstance().ldrPin + 10 : 0) & 0xff;
-        int gpioClockToSend = (MainSingleton.getInstance().gpioClockPin) & 0xff;
-        // Write 26 bytes
-        ledsArray[++j] = (byte) ('D');
-        ledsArray[++j] = (byte) ('P');
-        ledsArray[++j] = (byte) ('s');
-        ledsArray[++j] = (byte) ('o');
-        ledsArray[++j] = (byte) ('f');
-        ledsArray[++j] = (byte) ('t');
+        //Account for adalight negating 1 from the total number of LEDds
+        int ledsCountLo = (totalLeds - 1) & 0xFF;                    // Byte low
+        ledsArray[++j] = (byte) ('A');
+        ledsArray[++j] = (byte) ('d');
+        ledsArray[++j] = (byte) ('a');
         ledsArray[++j] = (byte) (ledsCountHi);
         ledsArray[++j] = (byte) (ledsCountLo);
-        ledsArray[++j] = (byte) (brightnessToSend);
-        ledsArray[++j] = (byte) (gpioToSend);
-        ledsArray[++j] = (byte) (baudRateToSend);
-        ledsArray[++j] = (byte) (whiteTempToSend);
-        ledsArray[++j] = (byte) (fireflyEffectToSend);
-        ledsArray[++j] = (byte) (enableLdr);
-        ledsArray[++j] = (byte) (ldrTurnOff);
-        ledsArray[++j] = (byte) (ldrInterval);
-        ledsArray[++j] = (byte) (ldrMin);
-        ledsArray[++j] = (byte) (ldrActionToUse);
-        ledsArray[++j] = (byte) (colorModeToSend);
-        ledsArray[++j] = (byte) (colorOrderToSend);
-        ledsArray[++j] = (byte) (relayPinToSend);
-        ledsArray[++j] = (byte) (relayInvToSend);
-        ledsArray[++j] = (byte) (sbPinToSend);
-        ledsArray[++j] = (byte) (ldrPinToSend);
-        ledsArray[++j] = (byte) (gpioClockToSend);
-        ledsArray[++j] = (byte) ((ledsCountHi ^ ledsCountLo ^ brightnessToSend ^ gpioToSend ^ baudRateToSend ^ whiteTempToSend ^ fireflyEffectToSend
-                ^ enableLdr ^ ldrTurnOff ^ ldrInterval ^ ldrMin ^ ldrActionToUse ^ colorModeToSend ^ colorOrderToSend
-                ^ relayPinToSend ^ relayInvToSend ^ sbPinToSend ^ ldrPinToSend ^ gpioClockToSend ^ 0x55));
+        ledsArray[++j] = (byte) (ledsCountHi ^ ledsCountLo ^ 0x55);
 
-        MainSingleton.getInstance().ldrAction = 1;
+//        MainSingleton.getInstance().ldrAction = 1;
         return j;
     }
 
@@ -509,21 +470,22 @@ public class SerialManager {
                 MainSingleton.getInstance().fireflyEffect = ef.ordinal() + 1;
             }
         }
-        if (!ManagerSingleton.getInstance().serialVersionOk) {
-            UpgradeManager upgradeManager = new UpgradeManager();
-            Boolean firmwareMatchMinRequirements = upgradeManager.firmwareMatchMinimumRequirements();
-            if (firmwareMatchMinRequirements != null && firmwareMatchMinRequirements) {
-                ManagerSingleton.getInstance().serialVersionOk = true;
-            }
-        }
-        if (ManagerSingleton.getInstance().serialVersionOk) {
-            byte[] ledsArray = implementRleCompressionLogic(leds, baudRateToSend);
+//        if (!ManagerSingleton.getInstance().serialVersionOk) {
+//            UpgradeManager upgradeManager = new UpgradeManager();
+//            Boolean firmwareMatchMinRequirements = upgradeManager.firmwareMatchMinimumRequirements();
+//            if (firmwareMatchMinRequirements != null && firmwareMatchMinRequirements) {
+//                ManagerSingleton.getInstance().serialVersionOk = true;
+//            }
+//        }
+//        if (ManagerSingleton.getInstance().serialVersionOk) {
+//            byte[] ledsArray = implementRleCompressionLogic(leds, baudRateToSend);
+            byte[] ledsArray = adalight_format(leds);
             if (baudRateToSend == 0) {
                 writeToSerialWithPacing(output, ledsArray);
             } else {
                 writeSerialFrame(output, ledsArray);
             }
-        }
+//        }
     }
 
     /**
@@ -533,6 +495,7 @@ public class SerialManager {
      * @param baudRateToSend firmware code for an explicit baud rate change, or zero
      * @return leds array
      */
+    /*
     private byte[] implementRleCompressionLogic(Color[] leds, int baudRateToSend) {
         int j = -1;
         // Create new RLE leaders (grouping + RLE entries are computed once inside builtRleLeaders)
@@ -571,6 +534,20 @@ public class SerialManager {
         }
         // Built the final led array, this will be written to Serial with pacing control
         for (Color color : leaderColors) {
+            ledsArray[++j] = (byte) color.getRed();
+            ledsArray[++j] = (byte) color.getGreen();
+            ledsArray[++j] = (byte) color.getBlue();
+        }
+        return ledsArray;
+    }
+    */
+
+    private byte[] adalight_format(Color[] leds) {
+        int j = -1;
+        byte[] ledsArray = new byte[6 + (MainSingleton.getInstance().ledNumber * 3)];
+
+        j = computeChecksumAndData(ledsArray, j);
+        for (Color color : leds) {
             ledsArray[++j] = (byte) color.getRed();
             ledsArray[++j] = (byte) color.getGreen();
             ledsArray[++j] = (byte) color.getBlue();
@@ -798,7 +775,7 @@ public class SerialManager {
         OutputStream output = main.output;
         main.output = null;
         main.serialConnected = false;
-        ManagerSingleton.getInstance().serialVersionOk = false;
+//        ManagerSingleton.getInstance().serialVersionOk = false;
         if (output != null) {
             try {
                 output.flush();
