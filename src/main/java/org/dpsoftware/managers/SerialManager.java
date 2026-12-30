@@ -46,6 +46,8 @@ import java.awt.*;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -66,6 +68,7 @@ public class SerialManager {
             Thread.ofPlatform().daemon().name("serial-connection").factory());
     private static long connectionRequest;
     private static volatile BaudRateAdjustment baudRateAdjustment;
+    private static byte[] last_hash;
     /**
      * -- GETTER --
      * Return the localized message while the port is trying alternative baud rates.
@@ -480,12 +483,26 @@ public class SerialManager {
 //        if (ManagerSingleton.getInstance().serialVersionOk) {
 //            byte[] ledsArray = implementRleCompressionLogic(leds, baudRateToSend);
             byte[] ledsArray = adalight_format(leds);
-            if (baudRateToSend == 0) {
+
+        byte[] digest = new byte[0];
+
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            md.update(ledsArray);
+            digest = md.digest();
+        } catch (NoSuchAlgorithmException e) {
+            log.error(e.getMessage());
+        }
+
+        if (last_hash != digest) {
+                last_hash = digest;
+
+        if (baudRateToSend == 0) {
                 writeToSerialWithPacing(output, ledsArray);
             } else {
                 writeSerialFrame(output, ledsArray);
             }
-//        }
+        }
     }
 
     /**
